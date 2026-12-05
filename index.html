@@ -55,17 +55,19 @@ function formatHTML(html) {
 
         const openTag = `${space}<${tag}${attributes}>`;
 
-        // 子要素を整形
+        // 子要素を取得して整形
         const children = Array.from(node.childNodes)
             .map(child => formatNode(child, indent + 1))
             .filter(Boolean);
 
         const closeTag = `${space}</${tag}>`;
 
+        // 子要素がない場合
         if (children.length === 0) {
-            return `${space}<${tag}${attributes}></${tag}>`;
+            return `${openTag}</${tag}>`;
         }
 
+        // 子要素をそれぞれ改行して表示
         return [
             openTag,
             ...children,
@@ -81,6 +83,7 @@ function formatHTML(html) {
 document.getElementById("getButton").addEventListener("click", getHTML);
 
 
+// PythonからHTMLを取得する処理
 async function getHTML() {
 
     // テキストボックスの内容を取得
@@ -113,10 +116,12 @@ async function getHTML() {
         // Pythonからデータを受信
         const data = await response.json();
 
+        // HTTPエラーの確認
         if (!response.ok) {
             throw new Error(data.error || "取得に失敗しました");
         }
 
+        // Python側の処理結果を確認
         if (data.status !== "success") {
             throw new Error(data.error || "取得に失敗しました");
         }
@@ -127,18 +132,18 @@ async function getHTML() {
         // 整形したHTMLを画面に表示
         result.textContent = formattedHTML;
 
+        // ステータス表示
         status.textContent =
             "取得成功！ HTML文字数：" + data.html.length;
 
     } catch (error) {
 
+        // エラー表示
         status.textContent = "エラーが発生しました";
         result.textContent = error.message;
 
         console.error(error);
-
     }
-
 }
 
 </script>
