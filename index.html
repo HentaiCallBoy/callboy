@@ -21,66 +21,128 @@
 
     <pre id="result">ここにHTMLが表示されます</pre>
 
-    <script>
+    
+<script>
 
-        document.getElementById("getButton").addEventListener("click", getHTML);
+// HTMLコードを整形する関数
+function formatHTML(html) {
 
-        async function getHTML() {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, "text/html");
 
-            const text = document.getElementById("myText").value;
-            const status = document.getElementById("status");
-            const result = document.getElementById("result");
+    function formatNode(node, indent = 0) {
 
-            status.textContent = "Pythonに接続中...";
-            result.textContent = "";
+        const space = "  ".repeat(indent);
 
-            try {
+        // テキストノード
+        if (node.nodeType === Node.TEXT_NODE) {
+            const text = node.textContent.trim();
 
-                const response = await fetch(
-                    "https://callboy.onrender.com/api/scrape",
-                    {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify({
-                            text: text
-                        })
-                    }
-                );
-
-                status.textContent = "Pythonから応答がありました。データを確認中...";
-
-                const responseText = await response.text();
-
-                if (!response.ok) {
-                    throw new Error(
-                        "HTTPエラー " + response.status + "\n" + responseText
-                    );
-                }
-
-                const data = JSON.parse(responseText);
-
-                if (data.status !== "success") {
-                    throw new Error(data.error || "取得に失敗しました");
-                }
-
-                result.textContent = data.html;
-
-                status.textContent =
-                    "取得成功！ HTML文字数：" + data.html.length;
-
-            } catch (error) {
-
-                status.textContent = "エラーが発生しました";
-                result.textContent = error.message;
-
-                console.error(error);
-
-            }
+            return text ? space + text : "";
         }
 
-    </script>
+        // HTML要素以外は無視
+        if (node.nodeType !== Node.ELEMENT_NODE) {
+            return "";
+        }
+
+        const tag = node.tagName.toLowerCase();
+
+        // 属性を取得
+        const attributes = Array.from(node.attributes)
+            .map(attr => ` ${attr.name}="${attr.value}"`)
+            .join("");
+
+        const openTag = `${space}<${tag}${attributes}>`;
+
+        // 子要素を整形
+        const children = Array.from(node.childNodes)
+            .map(child => formatNode(child, indent + 1))
+            .filter(Boolean);
+
+        const closeTag = `${space}</${tag}>`;
+
+        if (children.length === 0) {
+            return `${space}<${tag}${attributes}></${tag}>`;
+        }
+
+        return [
+            openTag,
+            ...children,
+            closeTag
+        ].join("\n");
+    }
+
+    return formatNode(doc.documentElement);
+}
+
+
+// ボタンを押したときの処理
+document.getElementById("getButton").addEventListener("click", getHTML);
+
+
+async function getHTML() {
+
+    // テキストボックスの内容を取得
+    const text = document.getElementById("myText").value;
+
+    const status = document.getElementById("status");
+    const result = document.getElementById("result");
+
+    status.textContent = "Pythonに接続中...";
+    result.textContent = "";
+
+    try {
+
+        // Pythonにテキストを送信
+        const response = await fetch(
+            "https://callboy.onrender.com/api/scrape",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    text: text
+                })
+            }
+        );
+
+        // Pythonからデータを受信
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "取得に失敗しました");
+        }
+
+        if (data.status !== "success") {
+            throw new Error(data.error || "取得に失敗しました");
+        }
+
+        // HTMLコードを整形
+        const formattedHTML = formatHTML(data.html);
+
+        // 整形したHTMLを画面に表示
+        result.textContent = formattedHTML;
+
+        status.textContent =
+            "取得成功！ HTML文字数：" + data.html.length;
+
+    } catch (error) {
+
+        status.textContent = "エラーが発生しました";
+        result.textContent = error.message;
+
+        console.error(error);
+
+    }
+
+}
+
+</script>
+
 
 </body>
 </html>
