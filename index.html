@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Python HTML取得</title>
+    <title>ニコニコ動画統計分析サイト</title>
 </head>
 
 <body>
@@ -103,6 +103,11 @@ async function getHTML() {
 
     const status = document.getElementById("status");
     const result = document.getElementById("result");
+    if (text.trim() === "") {
+        status.textContent = "エラー：テキストを入力してください";
+        result.textContent = "";
+        return;
+    }
 
     status.textContent = "Pythonに接続中...";
     result.textContent = "";
