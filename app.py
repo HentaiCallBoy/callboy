@@ -31,9 +31,8 @@ def scrape():
     try:
         # HTMLから送信されたテキストを受信
         data = request.get_json()
-
         text = data.get("text", "")
-
+        TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search?q="+text+"&targets=title&fields=contentId,title,viewCounter&filters[viewCounter][gte]=10000&_sort=-viewCounter&_offset=0&_limit=100&_context=apiguide"
         # 受信したテキストをPythonで使用
         print("HTMLから受信:", text)
 
