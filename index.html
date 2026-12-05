@@ -1,176 +1,55 @@
 
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Python Test</title>
+    <title>Python HTML取得</title>
 </head>
 
 <body>
-<h1>Webスクレイピング</h1>
 
-<button onclick="getHTML()">HTMLを取得</button>
+    <h1>Python Webスクレイピング</h1>
 
-<h2>取得したHTML</h2>
+    <button onclick="getHTML()">HTMLを取得する</button>
 
-<pre id="result">ここにHTMLが表示されます</pre>
-    <h1>Python Test Site</h1>
+    <h2>取得したHTML</h2>
 
-    <hr>
-
-    <h2>1. Python 接続テスト</h2>
-
-    <button onclick="connectPython()">
-        Pythonに接続
-    </button>
-
-    <p id="connectionResult">未接続</p>
-
-    <hr>
-
-    <h2>2. Python 計算機</h2>
-
-    <input type="number" id="numberA" placeholder="数字 A">
-
-    <input type="number" id="numberB" placeholder="数字 B">
-
-    <button onclick="calculate()">
-        Pythonで計算
-    </button>
-
-    <p id="calculationResult">計算結果：---</p>
-
-    <hr>
-
-    <h2>3. Python API情報</h2>
-
-    <p>サーバーURL：</p>
-    <code>https://callboy.onrender.com</code>
-
-    <p>API：</p>
-    <code>/api/hello</code>
-    <br>
-    <code>/api/calculate</code>
-
-    <hr>
-
-    <h2>4. HTMLについて</h2>
-
-    <p>
-        このページはGitHub Pagesで公開されています。
-    </p>
-
-    <p>
-        Pythonの処理はRender上のサーバーで実行されます。
-    </p>
+    <pre id="result">まだ取得していません</pre>
 
     <script>
 
-        // Python接続テスト
-        async function connectPython() {
+        async function getHTML() {
 
-            const result =
-                document.getElementById("connectionResult");
+            const result = document.getElementById("result");
 
-            result.textContent = "接続中...";
+            result.textContent = "取得中...";
 
             try {
 
+                // PythonにHTML取得を依頼
                 const response = await fetch(
-                    "https://callboy.onrender.com/api/hello"
+                    "https://callboy.onrender.com/api/scrape"
                 );
-
-                if (!response.ok) {
-                    throw new Error("HTTP " + response.status);
-                }
 
                 const data = await response.json();
 
-                result.textContent = data.message;
-
-            } catch (error) {
-
-                result.textContent =
-                    "エラー: " + error.message;
-
-                console.error(error);
-            }
-        }
-
-
-        // Python計算機
-        async function calculate() {
-
-            const result =
-                document.getElementById("calculationResult");
-
-            const a = Number(
-                document.getElementById("numberA").value
-            );
-
-            const b = Number(
-                document.getElementById("numberB").value
-            );
-
-            result.textContent = "計算中...";
-
-            try {
-
-                const response = await fetch(
-                    "https://callboy.onrender.com/api/calculate",
-                    {
-                        method: "POST",
-
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-
-                        body: JSON.stringify({
-                            a: a,
-                            b: b
-                        })
-                    }
-                );
-
                 if (!response.ok) {
-                    throw new Error("HTTP " + response.status);
+                    throw new Error(data.error || "取得に失敗しました");
                 }
 
-                const data = await response.json();
-
-                result.textContent =
-                    "計算結果：" + data.answer;
+                // Pythonから受け取ったHTMLを表示
+                result.textContent = data.html;
 
             } catch (error) {
 
-                result.textContent =
-                    "エラー: " + error.message;
+                result.textContent = "エラー：" + error.message;
 
-                console.error(error);
             }
-        }
-try {
 
-        const response = await fetch(
-            "https://callboy.onrender.com/api/scrape"
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.error || "取得失敗");
         }
 
-        // HTMLコードを文字列として表示
-        result.textContent = data.html;
-
-    } catch (error) {
-
-        result.textContent = "エラー：" + error.message;
-
-    }
-}
     </script>
 
 </body>
