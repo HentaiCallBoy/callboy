@@ -3,7 +3,7 @@ def scrape():
 
     import requests
 
-    url = "https://example.com"
+    url = "https://www.google.co.jp"
 
     try:
         response = requests.get(
