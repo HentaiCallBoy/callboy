@@ -25,9 +25,9 @@ def getparams(text):
     return {
         "q": text,
         "targets": "tags",
-        "fields": "title,viewCounter,commentCounter",
+        "fields": "viewCounter,commentCounter",
         "filters[viewCounter][gte]": 0,
-        "_sort": "-viewCounter",
+        "_sort": "-commentCounter",
         "_offset": 0,
         "_limit": 100,
         "_context": "apiguide"
