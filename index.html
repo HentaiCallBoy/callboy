@@ -3,24 +3,44 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ニコニコ動画統計分析サイト</title>
+    <title>データ受信</title>
 </head>
-
 <body>
 
-    <h1>ニコニコ動画統計分析サイト</h1>
+    <h1>動画一覧</h1>
+    <div id="result"></div>
 
-    <input type="text" id="myText" placeholder="文字を入力">
+    <script>
+        async function getData() {
 
-    <button id="getButton">HTMLを取得する</button>
+            const response = await fetch(
+                "https://callboy.onrender.com/api/data"
+            );
 
-    <p id="status">待機中</p>
+            const listdata = await response.json();
 
-    <h2>取得したHTML</h2>
+            const result = document.getElementById("result");
 
-    <pre id="result">ここにHTMLが表示されます</pre>
+            // リストの中身をHTMLに表示
+            listdata.forEach(video => {
 
+                const p = document.createElement("p");
+
+                p.textContent =
+                    video.contentId + " : " +
+                    video.title + " : " +
+                    video.viewCounter;
+
+                result.appendChild(p);
+
+            });
+        }
+
+        getData();
+    </script>
+
+</body>
+</html>
     
 <script>
 
