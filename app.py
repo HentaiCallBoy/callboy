@@ -51,7 +51,7 @@ def calculate():
 def scrape():
 
     # 取得したいWebサイト
-    url = request.args.get("url", "https://example.com")
+    url = request.args.get("url", "https://www.google.com/")
 
     try:
         # Webサイトにアクセス
