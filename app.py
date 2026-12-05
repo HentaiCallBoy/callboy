@@ -8,7 +8,7 @@ CORS(app)
 
 
 # 取得するWebサイトを固定
-TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search?q=%E5%88%9D%E9%9F%B3%E3%83%9F%E3%82%AF&targets=title&fields=contentId,title,viewCounter&filters[viewCounter][gte]=10000&_sort=-viewCounter&_offset=0&_limit=3&_context=apiguide"
+TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search"
 
 
 # トップページ
@@ -24,6 +24,8 @@ def hello():
         "message": "Pythonとの接続に成功しました！",
         "status": "success"
     })
+
+
 # Webスクレイピング
 @app.route("/api/scrape", methods=["POST"])
 def scrape():
@@ -31,14 +33,27 @@ def scrape():
     try:
         # HTMLから送信されたテキストを受信
         data = request.get_json()
+
         text = data.get("text", "")
-        TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search?q="+text+"&targets=tags&fields=contentId,title,viewCounter,commentCounter&filters[viewCounter][gte]=10000&_sort=-viewCounter&_offset=0&_limit=100&_context=apiguide"
-        # 受信したテキストをPythonで使用
+
         print("HTMLから受信:", text)
 
-        # HTMLを取得
+        # ニコニコ動画APIに送信するパラメータ
+        params = {
+            "q": text,
+            "targets": "tags",
+            "fields": "contentId,title,viewCounter,commentCounter",
+            "filters[viewCounter][gte]": 10000,
+            "_sort": "-viewCounter",
+            "_offset": 0,
+            "_limit": 100,
+            "_context": "apiguide"
+        }
+
+        # APIからデータを取得
         response = requests.get(
             TARGET_URL,
+            params=params,
             headers={
                 "User-Agent": "Mozilla/5.0"
             },
@@ -46,32 +61,38 @@ def scrape():
         )
 
         response.raise_for_status()
+
         # JSONデータを取得
         json_data = response.json()
+
         # 動画情報をlistに保存
-        video_list = json_data["data"]
-        title_list = []
-        for video in video_list:
-            title_list.append(video["title"])
+        listdata = json_data["data"]
+
+        # HTMLにデータを送信
         return jsonify({
-            "html": response.text,
             "received_text": text,
             "status": "success",
-            "listdata": listdata,
-            "status": "success"
+            "listdata": listdata
         })
 
     except requests.RequestException as e:
+
+        print("通信エラー:", str(e))
+
         return jsonify({
             "error": str(e),
             "status": "error"
         }), 500
 
-    except (ValueError, TypeError, AttributeError) as e:
+    except (ValueError, TypeError, AttributeError, KeyError) as e:
+
+        print("データ処理エラー:", str(e))
+
         return jsonify({
             "error": str(e),
             "status": "error"
         }), 400
+
 
 # サーバー起動
 if __name__ == "__main__":
