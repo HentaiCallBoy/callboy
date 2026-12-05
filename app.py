@@ -32,7 +32,7 @@ def getparams(text):
     return {
         "q": text,
         "targets": "tags",
-        "fields": "contentId,title,viewCounter,commentCounter",
+        "fields": "viewCounter,commentCounter",
         "filters[viewCounter][gte]": 0,
         "_sort": "-commentCounter",
         "_offset": 0,
