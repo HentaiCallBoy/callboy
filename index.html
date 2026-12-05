@@ -1,7 +1,6 @@
 
 <!DOCTYPE html>
 <html lang="ja">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,42 +11,61 @@
 
     <h1>Python Webスクレイピング</h1>
 
-    <button onclick="getHTML()">HTMLを取得する</button>
+    <button id="getButton">HTMLを取得する</button>
+
+    <p id="status">待機中</p>
 
     <h2>取得したHTML</h2>
 
-    <pre id="result">まだ取得していません</pre>
+    <pre id="result">ここにHTMLが表示されます</pre>
 
     <script>
 
+        document.getElementById("getButton").addEventListener("click", getHTML);
+
         async function getHTML() {
 
+            const status = document.getElementById("status");
             const result = document.getElementById("result");
 
-            result.textContent = "取得中...";
+            status.textContent = "Pythonに接続中...";
+            result.textContent = "";
 
             try {
 
-                // PythonにHTML取得を依頼
                 const response = await fetch(
                     "https://callboy.onrender.com/api/scrape"
                 );
 
-                const data = await response.json();
+                status.textContent = "Pythonから応答がありました。データを確認中...";
+
+                const responseText = await response.text();
 
                 if (!response.ok) {
+                    throw new Error(
+                        "HTTPエラー " + response.status + "\n" + responseText
+                    );
+                }
+
+                const data = JSON.parse(responseText);
+
+                if (data.status !== "success") {
                     throw new Error(data.error || "取得に失敗しました");
                 }
 
-                // Pythonから受け取ったHTMLを表示
                 result.textContent = data.html;
+
+                status.textContent =
+                    "取得成功！ HTML文字数：" + data.html.length;
 
             } catch (error) {
 
-                result.textContent = "エラー：" + error.message;
+                status.textContent = "エラーが発生しました";
+                result.textContent = error.message;
+
+                console.error(error);
 
             }
-
         }
 
     </script>
