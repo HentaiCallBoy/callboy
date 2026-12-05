@@ -32,7 +32,7 @@ def scrape():
         # HTMLから送信されたテキストを受信
         data = request.get_json()
         text = data.get("text", "")
-        TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search?q="+text+"&targets=tags&fields=contentId,title,viewCounter&filters[viewCounter][gte]=10000&_sort=-viewCounter&_offset=0&_limit=100&_context=apiguide"
+        TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search?q="+text+"&targets=tags&fields=contentId,title,viewCounter,commentCounter&filters[viewCounter][gte]=10000&_sort=-viewCounter&_offset=0&_limit=100&_context=apiguide"
         # 受信したテキストをPythonで使用
         print("HTMLから受信:", text)
 
@@ -46,11 +46,18 @@ def scrape():
         )
 
         response.raise_for_status()
-
+        # JSONデータを取得
+        json_data = response.json()
+        # 動画情報をlistに保存
+        video_list = json_data["data"]
+        title_list = []
+        for video in video_list:
+            title_list.append(video["title"])
         return jsonify({
             "html": response.text,
             "received_text": text,
             "status": "success"
+            "list": title_list
         })
 
     except requests.RequestException as e:
