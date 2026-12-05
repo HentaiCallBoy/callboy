@@ -21,20 +21,17 @@
 
     <pre id="result">ここにデータが表示されます</pre>
 
-
-
-
 <script>
-    // HTML要素を取得
+    // HTML要素
     const textInput = document.getElementById("myText");
     const getButton = document.getElementById("getButton");
     const status = document.getElementById("status");
     const result = document.getElementById("result");
 
-    // PythonサーバーのURL
+    // Pythonサーバー
     const SERVER_URL = "https://callboy.onrender.com";
 
-    // HTMLを取得する処理
+    // 検索処理
     async function getHTML() {
 
         const text = textInput.value.trim();
@@ -42,14 +39,10 @@
         // 入力チェック
         if (!text) {
             status.textContent = "検索文字を入力してください";
-            result.textContent = "";
             return;
         }
 
-        // ボタンを無効化
         getButton.disabled = true;
-
-        status.textContent = "検索件数を取得中...";
         result.textContent = "";
 
         try {
@@ -57,6 +50,8 @@
             // -----------------------------
             // ① 検索件数を取得
             // -----------------------------
+
+            status.textContent = "検索件数を取得中...";
 
             const countResponse = await fetch(
                 SERVER_URL + "/api/count",
@@ -71,79 +66,100 @@
                 }
             );
 
-            const countText = await countResponse.text();
-
-            let countData;
-
-            try {
-                countData = JSON.parse(countText);
-            } catch {
-                throw new Error("件数取得時にJSON以外のデータが返されました: " + countText);
-            }
-
             if (!countResponse.ok) {
                 throw new Error(
-                    countData.error || "件数取得に失敗しました"
+                    "検索件数取得エラー: HTTP " +
+                    countResponse.status
                 );
             }
 
+            const countData = await countResponse.json();
+
             const totalcount = countData.totalcount;
 
-            // 件数をすぐに表示
+            // 件数を表示
             status.textContent =
                 "検索結果：" + totalcount + "件";
 
             // -----------------------------
-            // ② 動画データを取得
+            // ② データ保存用リスト
             // -----------------------------
 
-            status.textContent =
-                "検索結果：" + totalcount + "件 / 動画データ取得中...";
+            let allData = [];
 
-            const response = await fetch(
-                SERVER_URL + "/api/scrape",
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        text: text
-                    })
-                }
-            );
+            // 最初の取得位置
+            let offset = 0;
 
-            const responseText = await response.text();
+            // -----------------------------
+            // ③ 1000件ずつ受信
+            // -----------------------------
 
-            let data;
+            while (offset < totalcount) {
 
-            try {
-                data = JSON.parse(responseText);
-            } catch {
-                throw new Error("データ取得時にJSON以外のデータが返されました: " + responseText);
-            }
+                status.textContent =
+                    "取得中：" + allData.length +
+                    " / " + totalcount + "件";
 
-            if (!response.ok) {
-                throw new Error(
-                    data.error || "動画データ取得に失敗しました"
+                // Pythonにデータを要求
+                const response = await fetch(
+                    SERVER_URL + "/api/scrape",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            text: text,
+                            offset: offset
+                        })
+                    }
                 );
+
+                if (!response.ok) {
+                    throw new Error(
+                        "データ取得エラー: HTTP " +
+                        response.status
+                    );
+                }
+
+                const data = await response.json();
+
+                // -----------------------------
+                // ④ 受信したデータを追加
+                // -----------------------------
+
+                allData.push(...data.listdata);
+
+                // 次の取得位置に更新
+                offset = data.next_offset;
+
+                // 取得状況を表示
+                status.textContent =
+                    "取得済み：" + allData.length +
+                    " / " + totalcount + "件";
+
+                // データが取得できなければ終了
+                if (data.count === 0) {
+                    break;
+                }
             }
 
             // -----------------------------
-            // ③ 取得結果を表示
+            // ⑤ 全データを表示
             // -----------------------------
-
-            status.textContent =
-                "検索結果：" + totalcount + "件 / 取得完了";
 
             result.textContent = JSON.stringify(
-                data.listdata,
+                allData,
                 null,
                 2
             );
 
+            status.textContent =
+                "取得完了：" + allData.length + "件";
+
         } catch (error) {
 
+            // エラー表示
             status.textContent =
                 "エラー：" + error.message;
 
@@ -151,16 +167,17 @@
 
         } finally {
 
-            // ボタンを再び有効化
+            // ボタンを有効化
             getButton.disabled = false;
 
         }
     }
 
-    // ボタンを押したときに実行
+    // ボタンクリックで実行
     getButton.addEventListener("click", getHTML);
 
 </script>
+
 
 
 </body>
