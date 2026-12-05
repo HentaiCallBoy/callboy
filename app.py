@@ -25,10 +25,19 @@ def hello():
         "status": "success"
     })
 # Webスクレイピング
-@app.route("/api/scrape")
+@app.route("/api/scrape", methods=["POST"])
 def scrape():
 
     try:
+        # HTMLから送信されたテキストを受信
+        data = request.get_json()
+
+        text = data.get("text", "")
+
+        # 受信したテキストをPythonで使用
+        print("HTMLから受信:", text)
+
+        # 固定したURLからHTMLを取得
         response = requests.get(
             TARGET_URL,
             headers={
@@ -41,7 +50,7 @@ def scrape():
 
         return jsonify({
             "html": response.text,
-            "url": TARGET_URL,
+            "received_text": text,
             "status": "success"
         })
 
@@ -51,6 +60,11 @@ def scrape():
             "status": "error"
         }), 500
 
+    except (ValueError, TypeError, AttributeError) as e:
+        return jsonify({
+            "error": str(e),
+            "status": "error"
+        }), 400
 
 # サーバー起動
 if __name__ == "__main__":
