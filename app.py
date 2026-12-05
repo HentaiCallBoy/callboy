@@ -36,7 +36,7 @@ def scrape():
         # 受信したテキストをPythonで使用
         print("HTMLから受信:", text)
 
-        # 固定したURLからHTMLを取得
+        # HTMLを取得
         response = requests.get(
             TARGET_URL,
             headers={
