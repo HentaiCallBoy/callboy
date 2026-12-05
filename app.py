@@ -75,14 +75,34 @@ def scrape():
 
 
         # データ取得関数を実行
-        listdata = getdata(params)
+        firstparams=params
+        firstparams["_limit"] = 1
+        response = requests.get(
+        TARGET_URL,
+        params=firstparams,
+        headers={
+            "User-Agent": "Mozilla/5.0"
+        },
+        timeout=20
+    )
+        response.raise_for_status()
+        json_data = response.json()
+        totalcount = json_data["meta"]["totalCount"]
+        offcount=0
+        totallistdata=[]
+        while totalcount<0:
+            params[_offset]=offcount
+            listdata = getdata(params)
+            totallistdata.extend(listdata)
+            offcount=offcount+100
+            totalcount=totalcount-100
 
 
         # HTMLにデータを送信
         return jsonify({
             "received_text": text,
             "status": "success",
-            "listdata": listdata
+            "listdata": totallistdata
         })
 
 
