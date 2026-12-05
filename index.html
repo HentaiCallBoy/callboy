@@ -25,6 +25,7 @@
 <script>
 
 // HTMLコードを整形する関数
+// HTML・JSONを自動判定して整形する関数
 function formatHTML(html) {
 
     const parser = new DOMParser();
@@ -36,9 +37,22 @@ function formatHTML(html) {
 
         // テキストノード
         if (node.nodeType === Node.TEXT_NODE) {
+
             const text = node.textContent.trim();
 
-            return text ? space + text : "";
+            if (!text) return "";
+
+            // JSONかどうか判定
+            try {
+                const json = JSON.parse(text);
+
+                return space + JSON.stringify(json, null, 2)
+                    .split("\n")
+                    .join("\n" + space);
+
+            } catch (error) {
+                return space + text;
+            }
         }
 
         // HTML要素以外は無視
@@ -55,19 +69,17 @@ function formatHTML(html) {
 
         const openTag = `${space}<${tag}${attributes}>`;
 
-        // 子要素を取得して整形
+        // 子要素を整形
         const children = Array.from(node.childNodes)
             .map(child => formatNode(child, indent + 1))
             .filter(Boolean);
 
         const closeTag = `${space}</${tag}>`;
 
-        // 子要素がない場合
         if (children.length === 0) {
             return `${openTag}</${tag}>`;
         }
 
-        // 子要素をそれぞれ改行して表示
         return [
             openTag,
             ...children,
