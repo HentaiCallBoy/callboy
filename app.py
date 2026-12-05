@@ -1,3 +1,4 @@
+
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 import requests
@@ -8,122 +9,110 @@ CORS(app)
 TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search"
 
 
-# データを取得する関数
 def getdata(apisetting):
-
     response = requests.get(
         TARGET_URL,
         params=apisetting,
         headers={"User-Agent": "Mozilla/5.0"},
         timeout=20
     )
-
     response.raise_for_status()
-
     json_data = response.json()
-
-    listdata = json_data["data"]
-
-    return listdata
+    return json_data["data"]
 
 
+def getparams(text):
+    return {
+        "q": text,
+        "targets": "tags",
+        "fields": "contentId,title,viewCounter,commentCounter",
+        "filters[viewCounter][gte]": 0,
+        "_sort": "-viewCounter",
+        "_offset": 0,
+        "_limit": 100,
+        "_context": "apiguide"
+    }
+
+
+# トップページ
 @app.route("/")
 def home():
     return "Python Server is Running!"
 
 
-@app.route("/api/hello")
-def hello():
-    return jsonify({
-        "message": "Pythonとの接続に成功しました！",
-        "status": "success"
-    })
-
-
-@app.route("/api/scrape", methods=["POST"])
-def scrape():
-
+# 検索件数を取得
+@app.route("/api/count", methods=["POST"])
+def count():
     try:
-
-        # HTMLからテキストを受信
         data = request.get_json()
         text = data.get("text", "")
 
-        print("HTMLから受信:", text)
-
-        # APIに送信するパラメータ
-        params = {
-            "q": text,
-            "targets": "tags",
-            "fields": "contentId,title,viewCounter,commentCounter",
-            "filters[viewCounter][gte]": 0,
-            "_sort": "-viewCounter",
-            "_offset": 0,
-            "_limit": 100,
-            "_context": "apiguide"
-        }
-
-        # totalCountを取得するためのパラメータ
-        firstparams = params.copy()
-        firstparams["_limit"] = 100
+        params = getparams(text)
+        params["_limit"] = 1
 
         response = requests.get(
             TARGET_URL,
-            params=firstparams,
+            params=params,
             headers={"User-Agent": "Mozilla/5.0"},
             timeout=20
         )
-
         response.raise_for_status()
 
         json_data = response.json()
-
         totalcount = json_data["meta"]["totalCount"]
 
-        print("総検索件数:", totalcount)
+        return jsonify({
+            "status": "success",
+            "totalcount": totalcount
+        })
 
-        # 全データを保存するリスト
+    except requests.RequestException as e:
+        return jsonify({"status": "error", "error": str(e)}), 500
+
+
+# 動画データを取得
+@app.route("/api/scrape", methods=["POST"])
+def scrape():
+    try:
+        data = request.get_json()
+        text = data.get("text", "")
+
+        params = getparams(text)
+
+        # 全データを取得
         offcount = 0
         totallistdata = []
 
-        # 100件ずつ取得
-        while offcount < totalcount:
+        # 取得件数を再確認
+        count_params = params.copy()
+        count_params["_limit"] = 1
 
+        response = requests.get(
+            TARGET_URL,
+            params=count_params,
+            headers={"User-Agent": "Mozilla/5.0"},
+            timeout=20
+        )
+        response.raise_for_status()
+
+        totalcount = response.json()["meta"]["totalCount"]
+
+        while offcount < totalcount:
             params["_offset"] = offcount
 
             listdata = getdata(params)
-
             totallistdata.extend(listdata)
 
             offcount += 100
 
-            print("取得済み:", len(totallistdata))
-
-        # HTMLにデータを送信
         return jsonify({
-            "received_text": text,
             "status": "success",
             "totalcount": totalcount,
             "listdata": totallistdata
         })
 
     except requests.RequestException as e:
-
-        print("通信エラー:", str(e))
-
-        return jsonify({
-            "error": str(e),
-            "status": "error"
-        }), 500
-
-    except (ValueError, TypeError, AttributeError, KeyError) as e:
-
-        print("データ処理エラー:", str(e))
-
-        return jsonify({
-            "error": str(e),
-            "status": "error"
-        }), 400
+        return jsonify({"status": "error", "error": str(e)}), 500
 
 
 if __name__ == "__main__":
