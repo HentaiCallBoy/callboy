@@ -7,6 +7,10 @@ app = Flask(__name__)
 CORS(app)
 
 
+# 取得するWebサイトを固定
+TARGET_URL = "https://www.google.com/"
+
+
 # トップページ
 @app.route("/")
 def home():
@@ -31,10 +35,8 @@ def calculate():
         a = float(data.get("a", 0))
         b = float(data.get("b", 0))
 
-        result = a + b
-
         return jsonify({
-            "answer": result,
+            "answer": a + b,
             "status": "success"
         })
 
@@ -46,32 +48,23 @@ def calculate():
 
 
 # Webスクレイピング
-# 指定したサイトのHTMLを取得する
 @app.route("/api/scrape")
 def scrape():
 
-    # 取得したいWebサイト
-    url = request.args.get("url", "https://www.google.com/")
-
     try:
-        # Webサイトにアクセス
         response = requests.get(
-            url,
+            TARGET_URL,
             headers={
                 "User-Agent": "Mozilla/5.0"
             },
-            timeout=15
+            timeout=20
         )
 
         response.raise_for_status()
 
-        # HTMLコードを取得
-        html = response.text
-
-        # HTMLコードをJSONで返す
         return jsonify({
-            "html": html,
-            "url": url,
+            "html": response.text,
+            "url": TARGET_URL,
             "status": "success"
         })
 
