@@ -43,7 +43,7 @@ def scrape():
             "q": text,
             "targets": "tags",
             "fields": "contentId,title,viewCounter,commentCounter",
-            "filters[viewCounter][gte]": 10000,
+            "filters[viewCounter][gte]": 0,
             "_sort": "-viewCounter",
             "_offset": 0,
             "_limit": 100,
