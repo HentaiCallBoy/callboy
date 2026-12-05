@@ -45,7 +45,7 @@ def scrape():
             "fields": "contentId,title,viewCounter,commentCounter",
             "filters[viewCounter][gte]": 0,
             "_sort": "-viewCounter",
-            "_offset": 0,
+            "_offset": 100,
             "_limit": 100,
             "_context": "apiguide"
         }
