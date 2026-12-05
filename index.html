@@ -1,0 +1,89 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Website</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: sans-serif;
+      background: #f4f6fb;
+      color: #333;
+      text-align: center;
+    }
+
+    header {
+      background: #4f46e5;
+      color: white;
+      padding: 60px 20px;
+    }
+
+    h1 {
+      font-size: 40px;
+      margin-bottom: 10px;
+    }
+
+    main {
+      padding: 40px 20px;
+    }
+
+    .card {
+      background: white;
+      max-width: 500px;
+      margin: 20px auto;
+      padding: 30px;
+      border-radius: 16px;
+      box-shadow: 0 4px 15px #0001;
+    }
+
+    button {
+      background: #4f46e5;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    button:hover {
+      background: #3730a3;
+    }
+
+    footer {
+      padding: 20px;
+      color: #888;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Welcome!</h1>
+    <p>My First Website</p>
+  </header>
+
+  <main>
+    <div class="card">
+      <h2>About Me</h2>
+      <p>こんにちは！これは私の最初のWebサイトです。</p>
+      <button onclick="showMessage()">
+        クリックしてね！
+      </button>
+    </div>
+  </main>
+
+  <footer>
+    &copy; 2026 My Website
+  </footer>
+
+  <script>
+    function showMessage() {
+      alert("こんにちは！訪問ありがとう！");
+    }
+  </script>
+
+</body>
+</html>
