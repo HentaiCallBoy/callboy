@@ -5,12 +5,34 @@ import requests
 
 app = Flask(__name__)
 CORS(app)
-
-
 # 取得するWebサイトを固定
 TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search"
-
-
+# ニコニコ動画APIに送信するパラメータ
+params = {
+            "q": text,
+            "targets": "tags",
+            "fields": "contentId,title,viewCounter,commentCounter",
+            "filters[viewCounter][gte]": 0,
+            "_sort": "-viewCounter",
+            "_offset": 0,
+            "_limit": 100,
+            "_context": "apiguide"
+        }
+#取得する関数設定
+def getdata(apisetting):
+    intourl="https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search"
+    response = requests.get(
+            TARGET_URL,
+            params=apisetting,
+            headers={
+                "User-Agent": "Mozilla/5.0"
+            },
+            timeout=20
+        )
+    response.raise_for_status()
+        json_data = response.json()
+        listdata = json_data["data"]
+    return listdata
 # トップページ
 @app.route("/")
 def home():
@@ -37,42 +59,21 @@ def scrape():
         text = data.get("text", "")
 
         print("HTMLから受信:", text)
-
-        # ニコニコ動画APIに送信するパラメータ
-        params = {
+params = {
             "q": text,
             "targets": "tags",
             "fields": "contentId,title,viewCounter,commentCounter",
             "filters[viewCounter][gte]": 0,
             "_sort": "-viewCounter",
-            "_offset": 100,
+            "_offset": 0,
             "_limit": 100,
             "_context": "apiguide"
         }
-
-        # APIからデータを取得
-        response = requests.get(
-            TARGET_URL,
-            params=params,
-            headers={
-                "User-Agent": "Mozilla/5.0"
-            },
-            timeout=20
-        )
-
-        response.raise_for_status()
-
-        # JSONデータを取得
-        json_data = response.json()
-
-        # 動画情報をlistに保存
-        listdata = json_data["data"]
-
         # HTMLにデータを送信
         return jsonify({
             "received_text": text,
             "status": "success",
-            "listdata": listdata
+            "listdata": getdata(params)
         })
 
     except requests.RequestException as e:
