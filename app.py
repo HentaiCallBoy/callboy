@@ -1,23 +1,27 @@
+@app.route("/api/scrape")
+def scrape():
 
-from flask import Flask, jsonify
-from flask_cors import CORS
+    import requests
 
-app = Flask(__name__)
+    url = "https://example.com"
 
-# GitHub Pagesからのアクセスを許可
-CORS(app)
+    try:
+        response = requests.get(
+            url,
+            headers={"User-Agent": "Mozilla/5.0"},
+            timeout=15
+        )
 
-@app.route("/")
-def home():
-    return "Python Server is Running!"
+        response.raise_for_status()
 
-@app.route("/api/hello")
-def hello():
-    return jsonify({
-        "message": "こんにちは！Pythonとの接続に成功しました！",
-        "language": "Python",
-        "status": "success"
-    })
+        # 取得したHTMLをそのまま返す
+        return jsonify({
+            "html": response.text,
+            "status": "success"
+        })
 
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000)
+    except requests.RequestException as e:
+        return jsonify({
+            "error": str(e),
+            "status": "error"
+        }), 500
