@@ -2,6 +2,7 @@
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 import requests
+from concurrent.futures import ThreadPoolExecutor
 
 app = Flask(__name__)
 CORS(app)
@@ -32,7 +33,7 @@ def getparams(text):
     return {
         "q": text,
         "targets": "tags",
-        "fields": "viewCounter,commentCounter",
+        "fields": "contentId,title,viewCounter,commentCounter",
         "filters[viewCounter][gte]": 0,
         "_sort": "-commentCounter",
         "_offset": 0,
@@ -41,25 +42,33 @@ def getparams(text):
     }
 
 
-# 1000件のデータを取得する関数
+# 1000件のデータを5並列で取得する関数
 def get1000data(text, offset):
 
     totallistdata = []
 
-    # 100件ずつ最大10回取得
-    for i in range(0, 1000, 100):
+    # 100件取得する関数
+    def fetch_page(i):
 
         params = getparams(text)
-
         params["_offset"] = offset + i
 
-        listdata = getdata(params)
+        return getdata(params)
 
-        totallistdata.extend(listdata)
+    # 5並列で取得
+    with ThreadPoolExecutor(max_workers=5) as executor:
 
-        # 100件未満なら終了
-        if len(listdata) < 100:
-            break
+        offsets = range(0, 1000, 100)
+
+        results = executor.map(fetch_page, offsets)
+
+        for listdata in results:
+
+            totallistdata.extend(listdata)
+
+            # 100件未満なら終了
+            if len(listdata) < 100:
+                break
 
     return totallistdata
 
@@ -82,7 +91,6 @@ def count():
         text = data.get("text", "")
 
         params = getparams(text)
-
         params["_limit"] = 1
 
         response = requests.get(
@@ -120,7 +128,6 @@ def scrape():
         data = request.get_json()
 
         text = data.get("text", "")
-
         offset = int(data.get("offset", 0))
 
         # 1000件取得
