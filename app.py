@@ -65,7 +65,7 @@ def scrape():
 
         # totalCountを取得するためのパラメータ
         firstparams = params.copy()
-        firstparams["_limit"] = 1
+        firstparams["_limit"] = 100
 
         response = requests.get(
             TARGET_URL,
