@@ -54,10 +54,13 @@ def scrape():
         for video in video_list:
             title_list.append(video["title"])
         return jsonify({
+    "listdata": listdata,
+    "status": "success"
+})
+        return jsonify({
             "html": response.text,
             "received_text": text,
             "status": "success"
-            "list": title_list
         })
 
     except requests.RequestException as e:
