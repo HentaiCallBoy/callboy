@@ -10,6 +10,7 @@
 <body>
 
     <h1>Python Webスクレイピング</h1>
+    <input type="text" id="myText" placeholder="文字を入力">
 
     <button id="getButton">HTMLを取得する</button>
 
@@ -24,7 +25,7 @@
         document.getElementById("getButton").addEventListener("click", getHTML);
 
         async function getHTML() {
-
+            const text = document.getElementById("myText").value;
             const status = document.getElementById("status");
             const result = document.getElementById("result");
 
@@ -35,7 +36,17 @@
 
                 const response = await fetch(
                     "https://callboy.onrender.com/api/scrape"
-                );
+                {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    text: text
+                })
+            }
+        );
+
 
                 status.textContent = "Pythonから応答がありました。データを確認中...";
 
