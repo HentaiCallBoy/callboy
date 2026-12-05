@@ -25,7 +25,7 @@ def getparams(text):
     return {
         "q": text,
         "targets": "tags",
-        "fields": "contentId,title,viewCounter,commentCounter",
+        "fields": "title,viewCounter,commentCounter",
         "filters[viewCounter][gte]": 100000,
         "_sort": "-viewCounter",
         "_offset": 0,
@@ -73,42 +73,46 @@ def count():
 # 動画データを取得
 @app.route("/api/scrape", methods=["POST"])
 def scrape():
+
     try:
         data = request.get_json()
+
         text = data.get("text", "")
+        offset = int(data.get("offset", 0))
 
-        params = getparams(text)
+        # HTMLに送信する件数
+        send_limit = 1000
 
-        # 全データを取得
-        offcount = 0
+        # データ保存用リスト
         totallistdata = []
 
-        # 取得件数を再確認
-        count_params = params.copy()
-        count_params["_limit"] = 1
+        # 100件ずつAPIから取得
+        for i in range(0, send_limit, 100):
 
-        response = requests.get(
-            TARGET_URL,
-            params=count_params,
-            headers={"User-Agent": "Mozilla/5.0"},
-            timeout=20
-        )
-        response.raise_for_status()
-
-        totalcount = response.json()["meta"]["totalCount"]
-
-        while offcount < totalcount:
-            params["_offset"] = offcount
+            params = {
+                "q": text,
+                "targets": "tags",
+                "fields": "contentId,title,viewCounter,commentCounter",
+                "filters[viewCounter][gte]": 0,
+                "_sort": "-viewCounter",
+                "_offset": offset + i,
+                "_limit": 100,
+                "_context": "apiguide"
+            }
 
             listdata = getdata(params)
+
             totallistdata.extend(listdata)
 
-            offcount += 100
+            # 1000件に達しない場合は終了
+            if len(listdata) < 100:
+                break
 
         return jsonify({
             "status": "success",
-            "totalcount": totalcount,
-            "listdata": totallistdata
+            "listdata": totallistdata,
+            "count": len(totallistdata),
+            "next_offset": offset + len(totallistdata)
         })
 
     except requests.RequestException as e:
