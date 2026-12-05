@@ -17,16 +17,23 @@
 
     <p id="status">待機中</p>
 
-    <h2>取得したHTML</h2>
+    <h2>取得したデータ</h2>
 
-    <pre id="result">ここにHTMLが表示されます</pre>
+    <pre id="result">ここにデータが表示されます</pre>
 
-    
+
 <script>
 
-// HTMLコードを整形する関数
-// HTML・JSONを自動判定して整形する関数
+// HTML・JSONを整形する関数
 function formatHTML(html) {
+
+    // JSONの場合
+    try {
+        const json = JSON.parse(html);
+        return JSON.stringify(json, null, 2);
+    } catch (error) {
+        // JSONでなければHTMLとして処理
+    }
 
     const parser = new DOMParser();
     const doc = parser.parseFromString(html, "text/html");
@@ -35,41 +42,27 @@ function formatHTML(html) {
 
         const space = "  ".repeat(indent);
 
-        // テキストノード
         if (node.nodeType === Node.TEXT_NODE) {
 
             const text = node.textContent.trim();
 
             if (!text) return "";
 
-            // JSONかどうか判定
-            try {
-                const json = JSON.parse(text);
-
-                return space + JSON.stringify(json, null, 2)
-                    .split("\n")
-                    .join("\n" + space);
-
-            } catch (error) {
-                return space + text;
-            }
+            return space + text;
         }
 
-        // HTML要素以外は無視
         if (node.nodeType !== Node.ELEMENT_NODE) {
             return "";
         }
 
         const tag = node.tagName.toLowerCase();
 
-        // 属性を取得
         const attributes = Array.from(node.attributes)
             .map(attr => ` ${attr.name}="${attr.value}"`)
             .join("");
 
         const openTag = `${space}<${tag}${attributes}>`;
 
-        // 子要素を整形
         const children = Array.from(node.childNodes)
             .map(child => formatNode(child, indent + 1))
             .filter(Boolean);
@@ -77,7 +70,7 @@ function formatHTML(html) {
         const closeTag = `${space}</${tag}>`;
 
         if (children.length === 0) {
-            return `${openTag}</${tag}>`;
+            return `${openTag}${closeTag}`;
         }
 
         return [
@@ -92,17 +85,18 @@ function formatHTML(html) {
 
 
 // ボタンを押したときの処理
-document.getElementById("getButton").addEventListener("click", getHTML);
+document.getElementById("getButton")
+    .addEventListener("click", getHTML);
 
 
-// PythonからHTMLを取得する処理
+// Pythonからデータを取得する処理
 async function getHTML() {
 
-    // テキストボックスの内容を取得
     const text = document.getElementById("myText").value;
 
     const status = document.getElementById("status");
     const result = document.getElementById("result");
+
     if (text.trim() === "") {
         status.textContent = "エラー：テキストを入力してください";
         result.textContent = "";
@@ -130,32 +124,31 @@ async function getHTML() {
             }
         );
 
-        // Pythonからデータを受信
+        // PythonからJSONを受信
         const data = await response.json();
 
-        // HTTPエラーの確認
+        // エラー確認
         if (!response.ok) {
             throw new Error(data.error || "取得に失敗しました");
         }
 
-        // Python側の処理結果を確認
         if (data.status !== "success") {
             throw new Error(data.error || "取得に失敗しました");
         }
 
-        // HTMLコードを整形
-        const formattedHTML = formatHTML(data.html);
+        // Pythonから受け取ったlistdata
+        const listdata = data.listdata;
 
-        // 整形したHTMLを画面に表示
-        result.textContent = formattedHTML;
+        // listdataを整形して表示
+        result.textContent = formatHTML(
+            JSON.stringify(listdata)
+        );
 
-        // ステータス表示
         status.textContent =
-            "取得成功！ HTML文字数：" + data.html.length;
+            "取得成功！ データ件数：" + listdata.length;
 
     } catch (error) {
 
-        // エラー表示
         status.textContent = "エラーが発生しました";
         result.textContent = error.message;
 
@@ -164,7 +157,6 @@ async function getHTML() {
 }
 
 </script>
-
 
 </body>
 </html>
