@@ -92,9 +92,9 @@ def scrape():
             params = {
                 "q": text,
                 "targets": "tags",
-                "fields": "contentId,title,viewCounter,commentCounter",
+                "fields": "viewCounter,commentCounter",
                 "filters[viewCounter][gte]": 0,
-                "_sort": "-viewCounter",
+                "_sort": "-commentCounter",
                 "_offset": offset + i,
                 "_limit": 100,
                 "_context": "apiguide"
