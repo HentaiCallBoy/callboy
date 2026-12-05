@@ -24,29 +24,6 @@ def hello():
         "message": "Pythonとの接続に成功しました！",
         "status": "success"
     })
-
-
-# 計算機
-@app.route("/api/calculate", methods=["POST"])
-def calculate():
-    try:
-        data = request.get_json()
-
-        a = float(data.get("a", 0))
-        b = float(data.get("b", 0))
-
-        return jsonify({
-            "answer": a + b,
-            "status": "success"
-        })
-
-    except (ValueError, TypeError, AttributeError):
-        return jsonify({
-            "error": "数字を正しく入力してください",
-            "status": "error"
-        }), 400
-
-
 # Webスクレイピング
 @app.route("/api/scrape")
 def scrape():
