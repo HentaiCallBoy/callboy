@@ -14,7 +14,7 @@ def getdata(apisetting):
         TARGET_URL,
         params=apisetting,
         headers={"User-Agent": "Mozilla/5.0"},
-        timeout=0
+        timeout=10
     )
     response.raise_for_status()
     json_data = response.json()
