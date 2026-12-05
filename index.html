@@ -22,12 +22,13 @@
     <pre id="result">ここにデータが表示されます</pre>
 
 
+
 <script>
 
 // HTML・JSONを整形する関数
 function formatHTML(html) {
 
-    // JSONの場合
+    // JSONとして解析できるか確認
     try {
         const json = JSON.parse(html);
         return JSON.stringify(json, null, 2);
@@ -43,12 +44,8 @@ function formatHTML(html) {
         const space = "  ".repeat(indent);
 
         if (node.nodeType === Node.TEXT_NODE) {
-
             const text = node.textContent.trim();
-
-            if (!text) return "";
-
-            return space + text;
+            return text ? space + text : "";
         }
 
         if (node.nodeType !== Node.ELEMENT_NODE) {
@@ -113,39 +110,59 @@ async function getHTML() {
             "https://callboy.onrender.com/api/scrape",
             {
                 method: "POST",
-
                 headers: {
                     "Content-Type": "application/json"
                 },
-
                 body: JSON.stringify({
                     text: text
                 })
             }
         );
 
-        // PythonからJSONを受信
-        const data = await response.json();
+        // レスポンスを文字列として受信
+        const responseText = await response.text();
 
-        // エラー確認
+        // HTTPエラー確認
         if (!response.ok) {
-            throw new Error(data.error || "取得に失敗しました");
+            throw new Error(
+                "HTTPエラー：" + response.status +
+                "\n" + responseText
+            );
         }
 
+        // JSONに変換
+        let data;
+
+        try {
+            data = JSON.parse(responseText);
+        } catch (error) {
+            throw new Error(
+                "JSONではなくHTMLが返されました。\n\n" +
+                responseText.substring(0, 500)
+            );
+        }
+
+        // Python側のエラー確認
         if (data.status !== "success") {
             throw new Error(data.error || "取得に失敗しました");
         }
 
-        // Pythonから受け取ったlistdata
+        // Pythonからlistdataを受信
         const listdata = data.listdata;
 
-        // listdataを整形して表示
+        if (!Array.isArray(listdata)) {
+            throw new Error(
+                "listdataが見つからないか、配列ではありません。"
+            );
+        }
+
+        // データを整形して表示
         result.textContent = formatHTML(
             JSON.stringify(listdata)
         );
 
         status.textContent =
-            "取得成功！ データ：" + listdata;
+            "取得成功！ データ件数：" + listdata.length;
 
     } catch (error) {
 
@@ -157,6 +174,7 @@ async function getHTML() {
 }
 
 </script>
+
 
 </body>
 </html>
