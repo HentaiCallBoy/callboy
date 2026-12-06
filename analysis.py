@@ -4,12 +4,12 @@ def basic_statistics(data):
     # データが空の場合
     if not data:
         return {
-            "total_videos": 0,
-            "average_views": 0,
-            "median_views": 0,
-            "max_views": 0,
-            "average_comments": 0,
-            "average_mylists": 0
+            "総動画数": 0,
+            "平均再生数": 0,
+            "再生数の中央値": 0,
+            "最大再生数": 0,
+            "平均コメント数": 0,
+            "平均マイリスト数": 0
         }
 
     # 各項目を取り出す
