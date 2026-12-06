@@ -26,7 +26,7 @@ def basic_statistics(data):
     yearlist = {}
     for item in data:
         year = item[6]
-        if year not in result:
+        if year not in yearlist:
             yearlist[year] = []
         yearlist[year].append(item)
     print(yearlist[year])
