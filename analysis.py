@@ -16,7 +16,22 @@ def basic_statistics(data):
     views = [item[1] for item in data]
     comments = [item[2] for item in data]
     mylists = [item[3] for item in data]
+    likes = [item[4] for item in data]
+    lengthSeconds = [item[5] for item in data]
+    years = [item[6] for item in data]
+    months = [item[7] for item in data]
+    days = [item[8] for item in data]
+    tags = [item[9] for item in data]
+    types = [item[10] for item in data]
+    result = {}
+    for item in data:
+        year = item[6]
+        if year not in result:
+            yearlist[year] = []
+        yearlist[year].append(item)
+    print(yearlist[year])
 
+    return result
     # 統計計算
     result = {
     "動画総数": len(data),
