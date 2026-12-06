@@ -330,7 +330,7 @@ def get500data(text, offset, radio):
     params = {
         "q": text,
         "targets": "tags",
-        "fields": (
+        "fields": ("title,"
             "viewCounter,"
             "commentCounter,"
             "mylistCounter,"
