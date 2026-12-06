@@ -30,8 +30,6 @@ def basic_statistics(data):
             yearlist[year] = []
         yearlist[year].append(item)
     print(yearlist)
-
-    return result
     # 統計計算
     result = {
     "動画総数": len(data),
