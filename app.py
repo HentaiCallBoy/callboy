@@ -24,8 +24,10 @@ def save_data(listdata, text):
     filename = get_filename(text)
 
     if os.path.exists(filename):
+
         with open(filename, "r", encoding="utf-8") as f:
             olddata = json.load(f)
+
     else:
         olddata = []
 
@@ -84,12 +86,34 @@ def getparams(text, radio):
     }
 
 
-# 500件のデータをAPIから取得
-def get500data(text, offset, radio):
+# 検索結果の総件数を取得
+def get_totalcount(text, radio):
+
+    params = getparams(text, radio)
+    params["_limit"] = 1
+
+    response = requests.get(
+        TARGET_URL,
+        params=params,
+        headers={"User-Agent": "Mozilla/5.0"},
+        timeout=30
+    )
+
+    response.raise_for_status()
+
+    return response.json()["meta"]["totalCount"]
+
+
+# 100件単位のAPI取得をまとめる
+def get_batch(text, offset, radio, request_count):
 
     params = getparams(text, radio)
 
-    results = getdata(params, offset)
+    results = getdata(
+        params,
+        offset,
+        request_count
+    )
 
     listdata = []
 
@@ -102,21 +126,27 @@ def get500data(text, offset, radio):
 # データをHTML用に変換
 def format_data(listdata):
 
-    return [
-        [
-            item["viewCounter"],
-            item["commentCounter"],
-            item["mylistCounter"],
-            item["likeCounter"],
-            item["lengthSeconds"],
-            item["startTime"],
-            " ".join(item["tags"])
-                if isinstance(item["tags"], list)
-                else item["tags"],
-            item["contentType"]
-        ]
-        for item in listdata
-    ]
+    result = []
+
+    for item in listdata:
+
+        tags = item.get("tags", [])
+
+        if isinstance(tags, list):
+            tags = " ".join(tags)
+
+        result.append([
+            item.get("viewCounter"),
+            item.get("commentCounter"),
+            item.get("mylistCounter"),
+            item.get("likeCounter"),
+            item.get("lengthSeconds"),
+            item.get("startTime"),
+            tags,
+            item.get("contentType")
+        ])
+
+    return result
 
 
 # 検索結果の総件数を取得
@@ -136,21 +166,7 @@ def count():
                 "error": "検索文字が入力されていません"
             }), 400
 
-        params = getparams(text, radio)
-        params["_limit"] = 1
-
-        response = requests.get(
-            TARGET_URL,
-            params=params,
-            headers={"User-Agent": "Mozilla/5.0"},
-            timeout=30
-        )
-
-        response.raise_for_status()
-
-        json_data = response.json()
-
-        totalcount = json_data["meta"]["totalCount"]
+        totalcount = get_totalcount(text, radio)
 
         return jsonify({
             "status": "success",
@@ -177,7 +193,6 @@ def scrape():
         data = request.get_json(silent=True) or {}
 
         text = data.get("text", "")
-        offset = int(data.get("offset", 0))
         radio = data.get("radio", False)
 
         if not text:
@@ -186,34 +201,77 @@ def scrape():
                 "error": "検索文字が入力されていません"
             }), 400
 
-        # ① JSONファイルを確認
+        # ① APIから検索総件数を取得
+        totalcount = get_totalcount(text, radio)
+
+        print("検索総件数:", totalcount)
+
+        # ② JSONファイルを読み込む
         listdata = load_data(text)
 
-        # ② JSONが存在する場合は全件読み込む
-        if listdata is not None:
+        if listdata is None:
+            listdata = []
 
-            result_data = listdata
-            source = "json"
+        # ③ 取得済み件数を確認
+        current_count = len(listdata)
 
-        # ③ JSONが存在しない場合はAPIから500件取得
-        else:
+        print("現在の保存件数:", current_count)
 
-            result_data = get500data(text, offset, radio)
+        # ④ 不足分をAPIから取得
+        while current_count < totalcount:
 
-            save_data(result_data, text)
+            remaining = totalcount - current_count
 
-            source = "api"
+            # 100件単位で必要なリクエスト数を計算
+            request_count = min(
+                25,
+                (remaining + 99) // 100
+            )
 
-        # ④ HTML用に変換
-        result = format_data(result_data)
+            print(
+                f"API取得開始 offset:{current_count} "
+                f"リクエスト数:{request_count}"
+            )
 
-        # ⑤ HTMLに返す
+            new_data = get_batch(
+                text,
+                current_count,
+                radio,
+                request_count
+            )
+
+            # APIからデータが返らなければ終了
+            if not new_data:
+                print("APIからデータが返されませんでした")
+                break
+
+            # 総件数を超えないように調整
+            new_data = new_data[:remaining]
+
+            # JSONに追加保存
+            save_data(new_data, text)
+
+            # メモリ上のデータにも追加
+            listdata.extend(new_data)
+
+            current_count = len(listdata)
+
+            print(
+                f"取得済み: {current_count} / {totalcount}"
+            )
+
+        # ⑤ HTML用に変換
+        result = format_data(listdata)
+
+        print("HTML送信件数:", len(result))
+
+        # ⑥ HTMLに返す
         return jsonify({
             "status": "success",
             "listdata": result,
             "count": len(result),
-            "next_offset": offset + len(result),
-            "source": source
+            "totalcount": totalcount,
+            "source": "json"
         })
 
     except Exception as e:
