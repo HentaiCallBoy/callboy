@@ -12,6 +12,9 @@ CORS(app)
 
 TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search"
 
+# HTMLへ一度に送信する件数
+BATCH_SIZE = 1000
+
 
 # JSONファイル名を作成
 def get_filename(text):
@@ -104,7 +107,7 @@ def get_totalcount(text, radio):
     return response.json()["meta"]["totalCount"]
 
 
-# 100件単位のAPI取得をまとめる
+# APIから最大2500件取得
 def get_batch(text, offset, radio, request_count):
 
     params = getparams(text, radio)
@@ -121,6 +124,61 @@ def get_batch(text, offset, radio, request_count):
         listdata.extend(batch)
 
     return listdata
+
+
+# APIから全件取得してJSONに保存
+def collect_all_data(text, radio, totalcount):
+
+    listdata = load_data(text)
+
+    if listdata is None:
+        listdata = []
+
+    current_count = len(listdata)
+
+    print("現在の保存件数:", current_count)
+    print("目標件数:", totalcount)
+
+    while current_count < totalcount:
+
+        remaining = totalcount - current_count
+
+        # 25並列を維持
+        request_count = min(
+            25,
+            (remaining + 99) // 100
+        )
+
+        print(
+            f"API取得開始 offset:{current_count} "
+            f"リクエスト数:{request_count}"
+        )
+
+        new_data = get_batch(
+            text,
+            current_count,
+            radio,
+            request_count
+        )
+
+        if not new_data:
+            raise Exception(
+                f"API取得が途中で終了しました。取得済み:{current_count}"
+            )
+
+        new_data = new_data[:remaining]
+
+        save_data(new_data, text)
+
+        listdata.extend(new_data)
+
+        current_count = len(listdata)
+
+        print(
+            f"取得済み: {current_count} / {totalcount}"
+        )
+
+    return len(listdata)
 
 
 # データをHTML用に変換
@@ -149,7 +207,7 @@ def format_data(listdata):
     return result
 
 
-# 検索結果の総件数を取得
+# 検索総件数を取得
 @app.route("/api/count", methods=["POST"])
 def count():
 
@@ -184,7 +242,7 @@ def count():
         }), 500
 
 
-# データ取得
+# 全件取得・JSON保存
 @app.route("/api/scrape", methods=["POST"])
 def scrape():
 
@@ -201,82 +259,84 @@ def scrape():
                 "error": "検索文字が入力されていません"
             }), 400
 
-        # ① APIから検索総件数を取得
         totalcount = get_totalcount(text, radio)
 
-        print("検索総件数:", totalcount)
+        saved_count = collect_all_data(
+            text,
+            radio,
+            totalcount
+        )
 
-        # ② JSONファイルを読み込む
-        listdata = load_data(text)
-
-        if listdata is None:
-            listdata = []
-
-        # ③ 取得済み件数を確認
-        current_count = len(listdata)
-
-        print("現在の保存件数:", current_count)
-
-        # ④ 不足分をAPIから取得
-        while current_count < totalcount:
-
-            remaining = totalcount - current_count
-
-            # 100件単位で必要なリクエスト数を計算
-            request_count = min(
-                25,
-                (remaining + 99) // 100
-            )
-
-            print(
-                f"API取得開始 offset:{current_count} "
-                f"リクエスト数:{request_count}"
-            )
-
-            new_data = get_batch(
-                text,
-                current_count,
-                radio,
-                request_count
-            )
-
-            # APIからデータが返らなければ終了
-            if not new_data:
-                print("APIからデータが返されませんでした")
-                break
-
-            # 総件数を超えないように調整
-            new_data = new_data[:remaining]
-
-            # JSONに追加保存
-            save_data(new_data, text)
-
-            # メモリ上のデータにも追加
-            listdata.extend(new_data)
-
-            current_count = len(listdata)
-
-            print(
-                f"取得済み: {current_count} / {totalcount}"
-            )
-
-        # ⑤ HTML用に変換
-        result = format_data(listdata)
-
-        print("HTML送信件数:", len(result))
-
-        # ⑥ HTMLに返す
         return jsonify({
             "status": "success",
-            "listdata": result,
-            "count": len(result),
             "totalcount": totalcount,
-            "source": "json"
+            "saved_count": saved_count
         })
 
     except Exception as e:
 
         print("SCRAPE ERROR")
+        traceback.print_exc()
+
+        return jsonify({
+            "status": "error",
+            "error": str(e)
+        }), 500
+
+
+# JSONから1000件ずつ読み込む
+@app.route("/api/file", methods=["POST"])
+def read_file():
+
+    try:
+
+        data = request.get_json(silent=True) or {}
+
+        text = data.get("text", "")
+        offset = int(data.get("offset", 0))
+
+        if not text:
+            return jsonify({
+                "status": "error",
+                "error": "検索文字が入力されていません"
+            }), 400
+
+        if offset < 0:
+            return jsonify({
+                "status": "error",
+                "error": "offsetが不正です"
+            }), 400
+
+        listdata = load_data(text)
+
+        if listdata is None:
+            return jsonify({
+                "status": "error",
+                "error": "JSONファイルがありません"
+            }), 404
+
+        # 指定された位置から1000件取得
+        batch = listdata[offset:offset + BATCH_SIZE]
+
+        # HTML用に変換
+        result = format_data(batch)
+
+        print(
+            f"JSON送信: {offset}～{offset + len(result)} "
+            f"/ {len(listdata)}"
+        )
+
+        return jsonify({
+            "status": "success",
+            "listdata": result,
+            "count": len(result),
+            "totalcount": len(listdata),
+            "next_offset": offset + len(result)
+        })
+
+    except Exception as e:
+
+        print("FILE ERROR")
         traceback.print_exc()
 
         return jsonify({
