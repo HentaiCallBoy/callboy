@@ -211,6 +211,7 @@ def scrape():
         return jsonify({
             "status": "success",
             "listdata": result,
+            "count": len(result),
             "next_offset": offset + len(result),
             "source": source
         })
