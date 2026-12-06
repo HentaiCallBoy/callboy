@@ -19,7 +19,7 @@ def getparams(text, radio):
     return {
         "q": text,
         "targets": "tags",
-        "fields": (
+        "fields": ("title,"
             "viewCounter,"
             "commentCounter,"
             "mylistCounter,"
