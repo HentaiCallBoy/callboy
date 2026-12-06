@@ -7,7 +7,7 @@ TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/content
 
 def save_data(text,data):
     filename = f"{text}.json"
-    with open(filename, "w", encoding="utf-8") as f:
+    with open(filename, "a", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=4)
         
 def format_data(listdata):
@@ -94,10 +94,9 @@ def get500data(text, offset, radio):
             print(listdataed)
             print("JSONファイル読み込み完了")
             print("保存件数:", len(listdataed))
-
-if len(listdataed) > 0:
-    print("最初のデータ:")
-    print(json.dumps(listdataed[0], ensure_ascii=False, indent=4))
+            if len(listdataed) > 0:
+                print("最初のデータ:")
+                print(json.dumps(listdataed[0], ensure_ascii=False, indent=4))
     else:
         print("ファイルが存在しません")
         sort = "-viewCounter" if radio else "-commentCounter"
