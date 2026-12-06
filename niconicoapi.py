@@ -11,7 +11,8 @@ def delete_json(bool):
     files = glob.glob("*.json")
     if bool==false:
         for filename in files:
-        print(f"{len(files)}個のJSONファイルがあります")
+            name = os.path.splitext(filename)[0]
+            print(name)
     else:
         for filename in files:
             os.remove(filename)
