@@ -32,7 +32,6 @@
     const status = document.getElementById("status");
     const result = document.getElementById("result");
     const radio = document.querySelector('input[name="option"]');
-    const radioState = radio.checked;
 
     // Pythonサーバー
     const SERVER_URL = "https://callboy.onrender.com";
@@ -41,6 +40,7 @@
     async function getHTML() {
 
         const text = textInput.value.trim();
+        const radioState = radio.checked;
 
         // 入力チェック
         if (!text) {
@@ -117,7 +117,8 @@
                         },
                         body: JSON.stringify({
                             text: text,
-                            offset: offset
+                            offset: offset,
+                            radio: radioState
                         })
                     }
                 );
