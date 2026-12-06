@@ -2,6 +2,8 @@
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 from niconicoapi import get500data
+from analysis import basic_statistics
+from niconicoapi import load_data
 import requests
 import traceback
 
@@ -139,7 +141,32 @@ def scrape():
             "status": "error",
             "error": str(e)
         }), 500
+@app.route("/api/analyze", methods=["POST"])
+def analyze():
+    try:
+        data = request.get_json(silent=True) or {}
+        text = data.get("text", "")
 
+        if not text:
+            return jsonify({"status": "error", "error": "検索文字がありません"}), 400
+
+        # GitHubから全データを読み込む
+        listdata, sha = load_data(text)
+
+        if not listdata:
+            return jsonify({"status": "error", "error": "データがありません"}), 404
+
+        # 全データをanalysis.pyに渡す
+        statistics = basic_statistics(listdata)
+
+        return jsonify({
+            "status": "success",
+            "statistics": statistics
+        })
+
+    except Exception as e:
+        traceback.print_exc()
+        return jsonify({"status": "error", "error": str(e)}), 500
 
 # サーバー動作確認
 @app.route("/")
