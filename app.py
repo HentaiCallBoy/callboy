@@ -31,7 +31,7 @@ def getparams(text):
         "q": text,
         "targets": "tags",
         "fields": "viewCounter,commentCounter",
-        "filters[viewCounter][gte]": 100000,
+        "filters[viewCounter][gte]": 10,
         "_sort": "-commentCounter",
         "_offset": 0,
         "_limit": 100,
