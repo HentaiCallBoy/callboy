@@ -1,34 +1,195 @@
+
 import requests
 import time
 from concurrent.futures import ThreadPoolExecutor
 import json
 import os
-import glob
-    
+import base64
+from urllib.parse import quote
+
 TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search"
 
-def delete_json(bool):
-    files = glob.glob("*.json")
-    if bool==False:
-        for filename in files:
-            name = os.path.splitext(filename)[0]
-            print(name)
-    else:
-        for filename in files:
-            os.remove(filename)
-        print(f"{len(files)}個のJSONファイルを削除しました")
+# GitHub設定
+GITHUB_OWNER = os.environ.get("GITHUB_OWNER")
+GITHUB_REPO = os.environ.get("GITHUB_REPO")
+GITHUB_BRANCH = os.environ.get("GITHUB_BRANCH", "main")
+GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN")
 
-def save_data(text,data):
-    filename = f"{text}.json"
-    with open(filename, "a", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=4)
-        
+GITHUB_API = (
+    f"https://api.github.com/repos/"
+    f"{GITHUB_OWNER}/{GITHUB_REPO}/contents/data"
+)
+
+
+# GitHub APIヘッダー
+def github_headers():
+
+    if not all([GITHUB_OWNER, GITHUB_REPO, GITHUB_TOKEN]):
+        raise Exception("GitHub環境変数が設定されていません")
+
+    return {
+        "Authorization": f"Bearer {GITHUB_TOKEN}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28"
+    }
+
+
+# ファイルURL
+def get_github_url(text):
+    filename = quote(f"{text}.json", safe="")
+    return f"{GITHUB_API}/{filename}"
+
+
+# GitHubからJSONを読み込む
+def load_data(text):
+
+    url = get_github_url(text)
+
+    response = requests.get(
+        url,
+        headers=github_headers(),
+        params={"ref": GITHUB_BRANCH},
+        timeout=30
+    )
+
+    if response.status_code == 404:
+        return None, None
+
+    response.raise_for_status()
+
+    result = response.json()
+
+    content = base64.b64decode(
+        result["content"]
+    ).decode("utf-8")
+
+    return json.loads(content), result["sha"]
+
+
+# GitHubにJSONを保存する
+def save_data(text, data):
+
+    old_data, sha = load_data(text)
+
+    if old_data is None:
+        old_data = []
+
+    # 新しいデータを追加
+    old_data.extend(data)
+
+    content = json.dumps(
+        old_data,
+        ensure_ascii=False,
+        indent=4
+    )
+
+    encoded = base64.b64encode(
+        content.encode("utf-8")
+    ).decode("utf-8")
+
+    payload = {
+        "message": f"Update {text}.json",
+        "content": encoded,
+        "branch": GITHUB_BRANCH
+    }
+
+    # 既存ファイルならSHAを指定
+    if sha:
+        payload["sha"] = sha
+
+    response = requests.put(
+        get_github_url(text),
+        headers=github_headers(),
+        json=payload,
+        timeout=60
+    )
+
+    response.raise_for_status()
+
+    print("GitHub保存完了:", text)
+    print("保存件数:", len(old_data))
+
+    return old_data
+
+
+# JSONファイル一覧
+def get_json_files():
+
+    response = requests.get(
+        GITHUB_API,
+        headers=github_headers(),
+        params={"ref": GITHUB_BRANCH},
+        timeout=30
+    )
+
+    if response.status_code == 404:
+        return []
+
+    response.raise_for_status()
+
+    return [
+        item["name"]
+        for item in response.json()
+        if item["type"] == "file"
+        and item["name"].endswith(".json")
+    ]
+
+
+# JSONファイル削除
+def delete_json(delete=False):
+
+    files = get_json_files()
+
+    if not delete:
+
+        for filename in files:
+            print(filename)
+
+        return files
+
+    for filename in files:
+
+        url = f"{GITHUB_API}/{quote(filename, safe='')}"
+
+        response = requests.get(
+            url,
+            headers=github_headers(),
+            params={"ref": GITHUB_BRANCH},
+            timeout=30
+        )
+
+        response.raise_for_status()
+
+        sha = response.json()["sha"]
+
+        response = requests.delete(
+            url,
+            headers=github_headers(),
+            json={
+                "message": f"Delete {filename}",
+                "sha": sha,
+                "branch": GITHUB_BRANCH
+            },
+            timeout=30
+        )
+
+        response.raise_for_status()
+
+    print(f"{len(files)}個のJSONファイルを削除しました")
+
+
+# データ形式を変換
 def format_data(listdata):
+
     result = []
+
     for item in listdata:
+
         tags = item.get("tags", [])
+
         if isinstance(tags, list):
             tags = " ".join(tags)
+
         result.append([
             item.get("viewCounter"),
             item.get("commentCounter"),
@@ -39,8 +200,11 @@ def format_data(listdata):
             tags,
             item.get("contentType")
         ])
+
     return result
-    
+
+
+# APIから100件取得
 def getdata100(apisetting):
 
     for attempt in range(6):
@@ -76,6 +240,7 @@ def getdata100(apisetting):
     )
 
 
+# APIを並列取得
 def getdata(params, start_offset, request_count=25):
 
     apisettings = []
@@ -97,27 +262,15 @@ def getdata(params, start_offset, request_count=25):
     return results
 
 
-# APIから最大2500件取得
+# APIから最大2500件取得してGitHubに保存
 def get500data(text, offset, radio):
-    filename = f"{text}.json"
-    delete_json(False)
-    if os.path.exists(filename):
-        print("ファイルが存在します")
-        with open(filename, "r", encoding="utf-8") as f:
-            listdataed = json.load(f)
-            print(listdataed)
-            print("JSONファイル読み込み完了")
-            print("保存件数:", len(listdataed))
-            if len(listdataed) > 0:
-                print("最初のデータ:")
-                print(json.dumps(listdataed[0], ensure_ascii=False, indent=4))
-    else:
-        print("ファイルが存在しません")
-        sort = "-viewCounter" if radio else "-commentCounter"
-        params = {
-            "q": text,
-            "targets": "tags",
-            "fields": (
+
+    sort = "-viewCounter" if radio else "-commentCounter"
+
+    params = {
+        "q": text,
+        "targets": "tags",
+        "fields": (
             "viewCounter,"
             "commentCounter,"
             "mylistCounter,"
@@ -125,16 +278,27 @@ def get500data(text, offset, radio):
             "lengthSeconds,"
             "startTime,"
             "tags,"
-            "contentType"),
-            "filters[viewCounter][gte]": 10,
-            "_sort": sort,
-            "_offset": 0,
-            "_limit": 100,
-            "_context": "apiguide"}
-        results = getdata(params, offset)
-        listdata = []
-        for batch in results:
-            listdata.extend(batch)
-        listdataed=format_data(listdata)
-        save_data(text,listdataed)
+            "contentType"
+        ),
+        "filters[viewCounter][gte]": 10,
+        "_sort": sort,
+        "_offset": 0,
+        "_limit": 100,
+        "_context": "apiguide"
+    }
+
+    # API取得
+    results = getdata(params, offset)
+
+    listdata = []
+
+    for batch in results:
+        listdata.extend(batch)
+
+    # HTML用データに変換
+    listdataed = format_data(listdata)
+
+    # GitHubに追加保存
+    save_data(text, listdataed)
+
     return listdataed
