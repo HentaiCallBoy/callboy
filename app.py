@@ -133,7 +133,10 @@ def scrape():
             "next_offset": offset + len(result)
         })
 
-    except requests.RequestException as e:
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+
         return jsonify({
             "status": "error",
             "error": str(e)
