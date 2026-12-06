@@ -168,25 +168,22 @@ def scrape():
 
         # JSONが存在する場合は全件返す
         if listdata is not None:
-
             result_data = listdata
-
-        # JSONが存在しない場合はAPIから500件取得
+            source = "json"
         else:
-
             result_data = get500data(text, offset, radio)
-
-            save_data(result_data, text)
-
+        save_data(result_data, text)
+        source = "api"
         # HTML用に変換
         result = format_data(result_data)
 
-        return jsonify({
-            "status": "success",
-            "listdata": result,
-            "count": len(result),
-            "next_offset": len(result)
-        })
+       return jsonify({
+    "status": "success",
+    "listdata": result,
+    "count": len(result),
+    "next_offset": offset + len(result),
+    "source": source
+})
 
     except Exception as e:
 
