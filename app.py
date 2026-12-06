@@ -3,15 +3,11 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 from niconicoapi import getdata
 import requests
-import time
 
 app = Flask(__name__)
 CORS(app)
 
 TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search"
-
-# APIからデータを取得する関数
-# 429エラーの場合は待機して再試行
 
 
 # APIパラメータを作成
@@ -29,22 +25,26 @@ def getparams(text):
     }
 
 
-# 100件のデータを取得
-def get100data(text, offset, radio):
+# 500件のデータを取得（5並列）
+def get500data(text, offset, radio):
 
     params = getparams(text)
-    params["_offset"] = offset
 
-    listdata = getdata(params)
+    # niconicoapi.pyに並列取得を依頼
+    results = getdata(params, offset)
+
+    # 5つの取得結果を1つのリストにまとめる
+    listdata = [
+        item
+        for batch in results
+        for item in batch
+    ]
 
     print(
         "取得 offset:", offset,
         "取得件数:", len(listdata),
         "ボタン:", radio
     )
-
-    # APIへの連続アクセスを避ける
-    time.sleep(2)
 
     return listdata
 
@@ -95,7 +95,7 @@ def count():
         }), 500
 
 
-# 100件ずつデータを取得
+# 500件ずつデータを取得
 @app.route("/api/scrape", methods=["POST"])
 def scrape():
 
@@ -106,7 +106,7 @@ def scrape():
         offset = int(data.get("offset", 0))
         radio = data.get("radio")
 
-        listdata = get100data(text, offset, radio)
+        listdata = get500data(text, offset, radio)
 
         # 再生数とコメント数だけに変換
         result = [
