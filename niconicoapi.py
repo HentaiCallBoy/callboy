@@ -373,6 +373,7 @@ def get_api_batch(text, offset, radio, request_count=25):
     return format_data(listdata)
 
 # APIから最大2500件取得してGitHubに保存
+# APIから最大2500件取得してGitHubに保存
 def get500data(text, offset, radio):
     if offset < 0:
         raise ValueError("offsetが不正です")
@@ -414,14 +415,15 @@ def get500data(text, offset, radio):
             print("APIからデータが返されませんでした")
             break
 
-        # 要求範囲を超えた分は保存しない
         listdataed = listdataed[:remaining]
 
-        # ③ GitHubにoffsetを指定して保存
-        old_data = save_data(
+        # ③ 読み込み済みのデータとSHAを使って保存
+        old_data, sha = save_data(
             text,
             listdataed,
-            current_offset
+            current_offset,
+            old_data,
+            sha
         )
 
         print("現在の保存件数:", len(old_data))
