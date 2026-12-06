@@ -1,6 +1,7 @@
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
+from niconico import getdata
 import requests
 import time
 
@@ -11,41 +12,6 @@ TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/content
 
 # APIからデータを取得する関数
 # 429エラーの場合は待機して再試行
-def getdata(apisetting):
-
-    for attempt in range(6):
-
-        response = requests.get(
-            TARGET_URL,
-            params=apisetting,
-            headers={"User-Agent": "Mozilla/5.0"},
-            timeout=30
-        )
-        if response.status_code == 429:
-
-            retry_after = response.headers.get("Retry-After")
-
-            if retry_after and retry_after.isdigit():
-                wait_time = int(retry_after)
-            else:
-                wait_time = 5 * (2 ** attempt)
-
-            print(
-                "429エラー",
-                "offset:", apisetting["_offset"],
-                "待機:", wait_time, "秒"
-            )
-
-            time.sleep(wait_time)
-            continue
-
-        response.raise_for_status()
-
-        return response.json()["data"]
-
-    raise Exception(
-        f"429エラーが続いたため取得を中断: offset={apisetting['_offset']}"
-    )
 
 
 # APIパラメータを作成
