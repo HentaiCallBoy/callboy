@@ -191,6 +191,7 @@ def format_data(listdata):
             tags = " ".join(tags)
 
         result.append([
+            item.get("title"),
             item.get("viewCounter"),
             item.get("commentCounter"),
             item.get("mylistCounter"),
