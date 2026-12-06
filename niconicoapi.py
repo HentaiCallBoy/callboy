@@ -82,25 +82,24 @@ def load_data(text):
         )
 
 # GitHubにJSONを保存する
-def save_data(text, data, offset):
-    old_data, sha = load_data(text)
-    if old_data is None:
-        old_data = []
-
+# GitHubにJSONを保存する
+def save_data(text, data, offset, old_data, sha):
     if offset > len(old_data):
         raise Exception(
             f"保存位置が不正です: offset={offset}, "
             f"保存済み={len(old_data)}"
         )
 
-    # offsetの位置から上書き
-    old_data[offset:offset + len(data)] = data
+    # 既存データをコピーして指定位置に保存
+    updated_data = old_data.copy()
+    updated_data[offset:offset + len(data)] = data
 
     content = json.dumps(
-        old_data,
+        updated_data,
         ensure_ascii=False,
         indent=4
     )
+
     encoded = base64.b64encode(
         content.encode("utf-8")
     ).decode("utf-8")
@@ -120,12 +119,28 @@ def save_data(text, data, offset):
         json=payload,
         timeout=60
     )
+
+    if response.status_code == 409:
+        raise Exception(
+            "GitHubの保存競合が発生しました。"
+            "同じJSONファイルが別のWorkerから更新された可能性があります。"
+        )
+
+    if response.status_code == 422:
+        raise Exception(
+            f"GitHubへの保存に失敗しました: {response.text}"
+        )
+
     response.raise_for_status()
 
-    print("GitHub保存完了:", text)
-    print("保存件数:", len(old_data))
+    # 保存後の新しいSHAを取得
+    new_sha = response.json()["content"]["sha"]
 
-    return old_data
+    print("GitHub保存完了:", text)
+    print("保存件数:", len(updated_data))
+    print("保存offset:", offset)
+
+    return updated_data, new_sha
 
 # JSONファイル一覧
 def get_json_files():
