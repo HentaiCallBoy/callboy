@@ -23,7 +23,7 @@ def basic_statistics(data):
     days = [item[8] for item in data]
     tags = [item[9] for item in data]
     types = [item[10] for item in data]
-    result = {}
+    yearlist = {}
     for item in data:
         year = item[6]
         if year not in result:
