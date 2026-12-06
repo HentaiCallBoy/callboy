@@ -66,7 +66,7 @@ def getparams(text):
 
 
 # 1000件のデータを取得
-def get1000data(text, offset):
+def get1000data(text, offset,bool):
 
     totallistdata = []
 
@@ -81,7 +81,8 @@ def get1000data(text, offset):
 
         print(
             "取得 offset:", offset + i,
-            "取得件数:", len(listdata)
+            "取得件数:", len(listdata),
+            "ボタン:", bool
         )
 
         if len(listdata) < 100:
@@ -107,7 +108,7 @@ def count():
     try:
         data = request.get_json()
         text = data.get("text", "")
-
+        radio = data.get("radio")
         params = getparams(text)
         params["_limit"] = 1
 
@@ -147,8 +148,8 @@ def scrape():
 
         text = data.get("text", "")
         offset = int(data.get("offset", 0))
-
-        listdata = get1000data(text, offset)
+        radio = data.get("radio")
+        listdata = get1000data(text, offset,radio)
 
         # 再生数とコメント数だけに変換
         result = [
