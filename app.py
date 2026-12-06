@@ -34,7 +34,7 @@ def save_data(listdata, text):
     with open(filename, "w", encoding="utf-8") as f:
         json.dump(olddata, f, ensure_ascii=False)
 
-    print("保存先:", filename)
+    print("保存先:", os.path.abspath(filename))
     print("保存件数:", len(olddata))
 
 
@@ -44,8 +44,16 @@ def load_data(text):
     filename = get_filename(text)
 
     if os.path.exists(filename):
+
         with open(filename, "r", encoding="utf-8") as f:
-            return json.load(f)
+            listdata = json.load(f)
+
+        print("JSON読み込み:", filename)
+        print("読み込み件数:", len(listdata))
+
+        return listdata
+
+    print("JSONファイルなし:", filename)
 
     return None
 
@@ -116,10 +124,17 @@ def format_data(listdata):
 def count():
 
     try:
+
         data = request.get_json(silent=True) or {}
 
         text = data.get("text", "")
         radio = data.get("radio", False)
+
+        if not text:
+            return jsonify({
+                "status": "error",
+                "error": "検索文字が入力されていません"
+            }), 400
 
         params = getparams(text, radio)
         params["_limit"] = 1
@@ -134,6 +149,7 @@ def count():
         response.raise_for_status()
 
         json_data = response.json()
+
         totalcount = json_data["meta"]["totalCount"]
 
         return jsonify({
@@ -157,33 +173,48 @@ def count():
 def scrape():
 
     try:
+
         data = request.get_json(silent=True) or {}
 
         text = data.get("text", "")
         offset = int(data.get("offset", 0))
         radio = data.get("radio", False)
 
-        # JSONを読み込む
+        if not text:
+            return jsonify({
+                "status": "error",
+                "error": "検索文字が入力されていません"
+            }), 400
+
+        # ① JSONファイルを確認
         listdata = load_data(text)
 
-        # JSONが存在する場合は全件返す
+        # ② JSONが存在する場合は全件読み込む
         if listdata is not None:
+
             result_data = listdata
             source = "json"
+
+        # ③ JSONが存在しない場合はAPIから500件取得
         else:
+
             result_data = get500data(text, offset, radio)
-        save_data(result_data, text)
-        source = "api"
-        # HTML用に変換
+
+            save_data(result_data, text)
+
+            source = "api"
+
+        # ④ HTML用に変換
         result = format_data(result_data)
 
-       return jsonify({
-    "status": "success",
-    "listdata": result,
-    "count": len(result),
-    "next_offset": offset + len(result),
-    "source": source
-})
+        # ⑤ HTMLに返す
+        return jsonify({
+            "status": "success",
+            "listdata": result,
+            "count": len(result),
+            "next_offset": offset + len(result),
+            "source": source
+        })
 
     except Exception as e:
 
@@ -195,10 +226,17 @@ def scrape():
             "error": str(e)
         }), 500
 
+
+# サーバー動作確認
 @app.route("/")
 def home():
+
     return "Python Server is Running!"
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000)
+
+    app.run(
+        host="0.0.0.0",
+        port=5000
+    )
