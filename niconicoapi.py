@@ -311,13 +311,26 @@ def getdata(params, start_offset, request_count=25):
 
 # APIから最大2500件取得してGitHubに保存
 def get500data(text, offset, radio):
+    # ① GitHubに既存のJSONがあるか確認
+    old_data, sha = load_data(text)
+
+    # ② JSONが存在する場合はAPIを取得せず、保存済みデータを返す
+    if old_data is not None:
+        print("GitHubのJSONを使用:", text)
+        print("保存済み件数:", len(old_data))
+
+        # 2500件ずつ返す
+        return old_data[offset:offset + 2500]
+
+    # ③ JSONが存在しない場合だけニコニコAPIを取得
+    print("JSONが存在しないためAPIを取得:", text)
 
     sort = "-viewCounter" if radio else "-commentCounter"
 
     params = {
         "q": text,
         "targets": "tags",
-        "fields": ("title,"
+        "fields": (
             "viewCounter,"
             "commentCounter,"
             "mylistCounter,"
@@ -334,18 +347,16 @@ def get500data(text, offset, radio):
         "_context": "apiguide"
     }
 
-    # API取得
     results = getdata(params, offset)
 
     listdata = []
-
     for batch in results:
         listdata.extend(batch)
 
-    # HTML用データに変換
     listdataed = format_data(listdata)
 
-    # GitHubに追加保存
+    # ④ GitHubに保存
     save_data(text, listdataed)
 
     return listdataed
+
