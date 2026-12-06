@@ -13,14 +13,12 @@
 
     <h1>Python Webスクレイピング</h1>
 
-    <!-- 検索文字 -->
     <input
         type="text"
         id="myText"
         placeholder="検索文字を入力"
     >
 
-    <!-- ラジオボタン -->
     <label>
         <input
             type="radio"
@@ -30,33 +28,133 @@
         再生数順
     </label>
 
-    <!-- 取得ボタン -->
     <button id="getButton">
         HTMLを取得する
     </button>
 
-    <!-- 状態表示 -->
     <p id="status">待機中</p>
 
-    <!-- 結果表示 -->
-    <h2>取得したデータ</h2>
-    <h2>動画データのグラフ</h2>
+    <h2>統計情報</h2>
+    <div id="statistics"></div>
+
+    <h2>全動画の統計グラフ</h2>
     <div style="width: 700px;">
         <canvas id="viewsChart"></canvas>
     </div>
+
+    <h2>年ごとの平均再生数</h2>
+    <div style="width: 700px;">
+        <canvas id="yearChart"></canvas>
+    </div>
+
+    <h2>取得した動画データ</h2>
     <pre id="result">ここにデータが表示されます</pre>
 
-
-   
 <script>
     const textInput = document.getElementById("myText");
     const getButton = document.getElementById("getButton");
     const status = document.getElementById("status");
     const result = document.getElementById("result");
+    const statistics = document.getElementById("statistics");
 
     const radio = document.querySelector('input[name="option"]');
 
     const SERVER_URL = "https://callboy.onrender.com";
+
+    // グラフを管理する変数
+    let viewsChart = null;
+    let yearChart = null;
+
+
+    // 全体の統計グラフ
+    function showViewsChart(stats) {
+
+        const ctx = document.getElementById("viewsChart");
+
+        if (viewsChart) {
+            viewsChart.destroy();
+        }
+
+        viewsChart = new Chart(ctx, {
+            type: "bar",
+
+            data: {
+                labels: [
+                    "平均再生数",
+                    "中央値",
+                    "最大再生数"
+                ],
+
+                datasets: [{
+                    label: "再生数",
+                    data: [
+                        stats["平均再生数"],
+                        stats["再生数の中央値"],
+                        stats["最大再生数"]
+                    ]
+                }]
+            },
+
+            options: {
+                responsive: true,
+
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    }
+
+
+    // 年ごとの平均再生数グラフ
+    function showYearChart(averageViews) {
+
+        const years = Object.keys(averageViews);
+        const values = Object.values(averageViews);
+
+        const ctx = document.getElementById("yearChart");
+
+        if (yearChart) {
+            yearChart.destroy();
+        }
+
+        yearChart = new Chart(ctx, {
+            type: "bar",
+
+            data: {
+                labels: years.map(year => year + "年"),
+
+                datasets: [{
+                    label: "平均再生数",
+                    data: values
+                }]
+            },
+
+            options: {
+                responsive: true,
+
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: "平均再生数"
+                        }
+                    },
+
+                    x: {
+                        title: {
+                            display: true,
+                            text: "投稿年"
+                        }
+                    }
+                }
+            }
+        });
+    }
+
 
     async function getHTML() {
 
@@ -70,6 +168,7 @@
 
         getButton.disabled = true;
         result.textContent = "";
+        statistics.textContent = "";
 
         let allData = [];
 
@@ -100,8 +199,6 @@
 
             const countData = await countResponse.json();
             const totalcount = countData.totalcount;
-
-            console.log("検索総件数:", totalcount);
 
 
             // ② 動画データをすべて取得
@@ -146,25 +243,13 @@
 
                 offset = data.next_offset;
 
-                console.log(
-                    "取得済み:",
-                    allData.length,
-                    "/",
-                    totalcount
-                );
-
                 if (data.count === 0) {
                     break;
                 }
             }
 
 
-            // ③ 全件取得完了
-            status.textContent =
-                "動画データ取得完了：" + allData.length + "件";
-
-
-            // ④ 統計計算を開始
+            // ③ 統計計算
             status.textContent = "統計情報を計算中...";
 
             const analyzeResponse = await fetch(
@@ -196,52 +281,50 @@
             }
 
 
-            // ⑤ 動画データと統計情報を表示
+            // ④ 統計情報を表示
+            const stats = analyzeData.statistics;
+
+            statistics.innerHTML =
+                "<p>動画総数：" + stats["動画総数"] + "</p>" +
+                "<p>平均再生数：" + stats["平均再生数"] + "</p>" +
+                "<p>平均コメント数：" + stats["平均コメント数"] + "</p>" +
+                "<p>平均マイリスト数：" + stats["平均マイリスト数"] + "</p>";
+
+
+            // ⑤ グラフを表示
+            showViewsChart(stats);
+
+            showYearChart(stats["average_views"]);
+
+
+            // ⑥ 動画データを表示
+            result.textContent = JSON.stringify(
+                allData,
+                null,
+                2
+            );
+
             status.textContent =
                 "取得・統計計算完了：" + allData.length + "件";
 
-           result.innerHTML =
-               "<h1>統計情報</h1>" +
-               "<h1>統計情報</h1>" +
-               "<p>平均再生数：" + analyzeData.statistics["平均再生数"] + "</p>" +
-               "<p>平均コメント数：" + analyzeData.statistics["平均コメント数"] + "</p>" +
-               "<p>year：" + analyzeData.statistics["year"] + "</p>" +
-               "<h2>動画データ</h2>" +
-               "<pre>" + JSON.stringify(allData, null, 2) + "</pre>";
+            console.log("統計情報:", stats);
+            console.log("年ごとの平均再生数:", stats["average_views"]);
 
-            console.log("統計情報:", analyzeData.statistics);
-            console.log("最終取得件数:", allData.length);
-            const stats = analyzeData.statistics;
-            const ctx = document.getElementById("viewsChart");
-            new Chart(ctx, {
-                type: "bar",
-                data: {
-                    labels: ["平均再生数", "中央値", "最大再生数"],
-                    datasets: [{
-                        label: "再生数",
-                        data: [
-                            stats["平均再生数"],
-                            stats["再生数の中央値"],
-                            stats["最大再生数"]
-                        ]
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    scales: {
-                        y: {
-                            beginAtZero: true
-                        }
-                    }
-                }
-            });
         } catch (error) {
+
             status.textContent = "エラー：" + error.message;
             console.error(error);
-        } finally {getButton.disabled = false;
+
+        } finally {
+
+            getButton.disabled = false;
+
         }
     }
+
     getButton.addEventListener("click", getHTML);
+
 </script>
+
 </body>
 </html>
