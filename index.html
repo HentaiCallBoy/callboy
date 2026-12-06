@@ -12,9 +12,10 @@
     <h1>Python Webスクレイピング</h1>
 
     <input type="text" id="myText" placeholder="文字を入力">
+
     <label>
-    <input type="radio" name="option" value="true">
-    選択肢1
+        <input type="radio" name="option" value="true">
+        選択肢1
     </label>
 
     <button id="getButton">HTMLを取得する</button>
@@ -26,23 +27,21 @@
     <pre id="result">ここにデータが表示されます</pre>
 
 <script>
-    // HTML要素
+
     const textInput = document.getElementById("myText");
     const getButton = document.getElementById("getButton");
     const status = document.getElementById("status");
     const result = document.getElementById("result");
     const radio = document.querySelector('input[name="option"]');
 
-    // Pythonサーバー
     const SERVER_URL = "https://callboy.onrender.com";
 
-    // 検索処理
+
     async function getHTML() {
 
         const text = textInput.value.trim();
         const radioState = radio.checked;
 
-        // 入力チェック
         if (!text) {
             status.textContent = "検索文字を入力してください";
             return;
@@ -53,9 +52,7 @@
 
         try {
 
-            // -----------------------------
             // ① 検索件数を取得
-            // -----------------------------
 
             status.textContent = "検索件数を取得中...";
 
@@ -74,87 +71,118 @@
             );
 
             if (!countResponse.ok) {
-                throw new Error(
-                    "検索件数取得エラー: HTTP " +
-                    countResponse.status
-                );
+                throw new Error("検索件数取得エラー");
             }
 
             const countData = await countResponse.json();
 
             const totalcount = countData.totalcount;
 
-            // 件数を表示
             status.textContent =
                 "検索結果：" + totalcount + "件";
 
-            // -----------------------------
+
             // ② データ保存用リスト
-            // -----------------------------
 
             let allData = [];
 
-            // 最初の取得位置
             let offset = 0;
 
-            // -----------------------------
-            // ③ 1000件ずつ受信
-            // -----------------------------
 
-            while (offset < totalcount) {
+            // ③ 最初のデータ取得
+
+            status.textContent = "データ取得中...";
+
+            const response = await fetch(
+                SERVER_URL + "/api/scrape",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        text: text,
+                        offset: offset,
+                        radio: radioState
+                    })
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("データ取得エラー");
+            }
+
+            const data = await response.json();
+
+
+            // ④ JSONファイルから読み込んだ場合
+
+            if (data.source === "json") {
+
+                allData = data.listdata;
 
                 status.textContent =
-                    "取得中：" + allData.length +
-                    " / " + totalcount + "件";
+                    "JSON読み込み完了：" + allData.length + "件";
 
-                // Pythonにデータを要求
-                const response = await fetch(
-                    SERVER_URL + "/api/scrape",
-                    {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify({
-                            text: text,
-                            offset: offset,
-                            radio: radioState
-                        })
-                    }
-                );
+            }
 
-                if (!response.ok) {
-                    throw new Error(
-                        "データ取得エラー: HTTP " +
-                        response.status
-                    );
-                }
 
-                const data = await response.json();
+            // ⑤ APIから取得した場合
 
-                // -----------------------------
-                // ④ 受信したデータを追加
-                // -----------------------------
+            else {
 
                 allData.push(...data.listdata);
 
-                // 次の取得位置に更新
                 offset = data.next_offset;
 
-                // 取得状況を表示
                 status.textContent =
                     "取得済み：" + allData.length +
                     " / " + totalcount + "件";
 
-                // データが取得できなければ終了
-                if (data.count === 0) {
-                    break;
+
+                while (
+                    offset < totalcount &&
+                    data.count > 0
+                ) {
+
+                    const nextResponse = await fetch(
+                        SERVER_URL + "/api/scrape",
+                        {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify({
+                                text: text,
+                                offset: offset,
+                                radio: radioState
+                            })
+                        }
+                    );
+
+                    if (!nextResponse.ok) {
+                        throw new Error("データ取得エラー");
+                    }
+
+                    const nextData = await nextResponse.json();
+
+                    if (nextData.count === 0) {
+                        break;
+                    }
+
+                    allData.push(...nextData.listdata);
+
+                    offset = nextData.next_offset;
+
+                    status.textContent =
+                        "取得済み：" + allData.length +
+                        " / " + totalcount + "件";
                 }
+
             }
 
-            // -----------------------------
-            // ⑤ 全データを表示
-            // -----------------------------
+
+            // ⑥ 全データを表示
 
             result.textContent = JSON.stringify(
                 allData,
@@ -165,9 +193,9 @@
             status.textContent =
                 "取得完了：" + allData.length + "件";
 
+
         } catch (error) {
 
-            // エラー表示
             status.textContent =
                 "エラー：" + error.message;
 
@@ -175,18 +203,16 @@
 
         } finally {
 
-            // ボタンを有効化
             getButton.disabled = false;
 
         }
+
     }
 
-    // ボタンクリックで実行
+
     getButton.addEventListener("click", getHTML);
 
 </script>
-
-
 
 </body>
 </html>
