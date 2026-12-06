@@ -74,26 +74,7 @@ def getparams(text, radio):
         "_limit": 100,
         "_context": "apiguide"
     }
-@app.route("/api/count", methods=["POST"])
-def count():
 
-    try:
-        data = request.get_json(silent=True) or {}
-
-        text = data.get("text", "")
-        radio = data.get("radio", False)
-
-        params = getparams(text, radio)
-        params["_limit"] = 1
-
-        response = requests.get(
-            TARGET_URL,
-            params=params,
-            headers={"User-Agent": "Mozilla/5.0"},
-            timeout=30
-        )
-
-        response.raise_for_status()
 
 # 500件のデータをAPIから取得
 def get500data(text, offset, radio):
@@ -130,6 +111,47 @@ def format_data(listdata):
     ]
 
 
+# 検索結果の総件数を取得
+@app.route("/api/count", methods=["POST"])
+def count():
+
+    try:
+        data = request.get_json(silent=True) or {}
+
+        text = data.get("text", "")
+        radio = data.get("radio", False)
+
+        params = getparams(text, radio)
+        params["_limit"] = 1
+
+        response = requests.get(
+            TARGET_URL,
+            params=params,
+            headers={"User-Agent": "Mozilla/5.0"},
+            timeout=30
+        )
+
+        response.raise_for_status()
+
+        json_data = response.json()
+        totalcount = json_data["meta"]["totalCount"]
+
+        return jsonify({
+            "status": "success",
+            "totalcount": totalcount
+        })
+
+    except Exception as e:
+
+        print("COUNT ERROR")
+        traceback.print_exc()
+
+        return jsonify({
+            "status": "error",
+            "error": str(e)
+        }), 500
+
+
 # データ取得
 @app.route("/api/scrape", methods=["POST"])
 def scrape():
@@ -141,10 +163,10 @@ def scrape():
         offset = int(data.get("offset", 0))
         radio = data.get("radio", False)
 
-        # ① JSONを読み込む
+        # JSONを読み込む
         listdata = load_data(text)
 
-        # ② JSONが存在する場合
+        # JSONが存在する場合
         if listdata is not None:
 
             result_data = listdata[offset:offset + 500]
@@ -162,14 +184,14 @@ def scrape():
 
                 result_data = listdata[offset:offset + 500]
 
-        # ③ JSONが存在しない場合
+        # JSONが存在しない場合
         else:
 
             result_data = get500data(text, offset, radio)
 
             save_data(result_data, text)
 
-        # ④ HTMLに返す
+        # HTMLに返す
         result = format_data(result_data)
 
         return jsonify({
