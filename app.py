@@ -40,6 +40,9 @@ def getparams(text):
 
 
 # 1000件のデータを5並列で取得する関数
+import time
+from concurrent.futures import ThreadPoolExecutor
+
 def get1000data(text, offset):
 
     totallistdata = []
@@ -47,18 +50,21 @@ def get1000data(text, offset):
     def fetch_page(i):
         params = getparams(text)
         params["_offset"] = offset + i
+
+        # リクエスト間隔を少し空ける
+        time.sleep(1)
+
         return getdata(params)
 
     offsets = range(0, 1000, 100)
 
-    with ThreadPoolExecutor(max_workers=5) as executor:
+    with ThreadPoolExecutor(max_workers=2) as executor:
         results = executor.map(fetch_page, offsets)
 
         for listdata in results:
             totallistdata.extend(listdata)
 
     return totallistdata
-
 
 # サーバー動作確認
 @app.route("/")
