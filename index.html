@@ -12,6 +12,10 @@
     <h1>Python Webスクレイピング</h1>
 
     <input type="text" id="myText" placeholder="文字を入力">
+    <label>
+    <input type="radio" name="option" value="true">
+    選択肢1
+    </label>
 
     <button id="getButton">HTMLを取得する</button>
 
@@ -27,6 +31,8 @@
     const getButton = document.getElementById("getButton");
     const status = document.getElementById("status");
     const result = document.getElementById("result");
+    const radio = document.querySelector('input[name="option"]');
+    const radioState = radio.checked;
 
     // Pythonサーバー
     const SERVER_URL = "https://callboy.onrender.com";
@@ -61,7 +67,8 @@
                         "Content-Type": "application/json"
                     },
                     body: JSON.stringify({
-                        text: text
+                        text: text,
+                        radio: radioState
                     })
                 }
             );
