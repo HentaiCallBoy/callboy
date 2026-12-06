@@ -43,187 +43,183 @@
     <pre id="result">ここにデータが表示されます</pre>
 
 
-    <script>
+   
+<script>
+    const textInput = document.getElementById("myText");
+    const getButton = document.getElementById("getButton");
+    const status = document.getElementById("status");
+    const result = document.getElementById("result");
 
-        // HTML要素
-        const textInput = document.getElementById("myText");
-        const getButton = document.getElementById("getButton");
-        const status = document.getElementById("status");
-        const result = document.getElementById("result");
+    const radio = document.querySelector('input[name="option"]');
 
-        const radio = document.querySelector(
-            'input[name="option"]'
-        );
+    const SERVER_URL = "https://callboy.onrender.com";
 
-        // Pythonサーバー
-        const SERVER_URL = "https://callboy.onrender.com";
+    async function getHTML() {
 
+        const text = textInput.value.trim();
+        const radioState = radio.checked;
 
-        // データ取得処理
-        async function getHTML() {
+        if (!text) {
+            status.textContent = "検索文字を入力してください";
+            return;
+        }
 
-            const text = textInput.value.trim();
+        getButton.disabled = true;
+        result.textContent = "";
 
-            // ラジオボタンの状態
-            const radioState = radio.checked;
+        let allData = [];
 
-            // 入力確認
-            if (!text) {
+        try {
 
-                status.textContent = "検索文字を入力してください";
+            // ① 検索総件数を取得
+            status.textContent = "検索件数を取得中...";
 
-                return;
+            const countResponse = await fetch(
+                SERVER_URL + "/api/count",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        text: text,
+                        radio: radioState
+                    })
+                }
+            );
+
+            if (!countResponse.ok) {
+                throw new Error(
+                    "検索件数取得エラー: HTTP " + countResponse.status
+                );
             }
 
-            // ボタンを無効化
-            getButton.disabled = true;
+            const countData = await countResponse.json();
+            const totalcount = countData.totalcount;
 
-            // 表示を初期化
-            result.textContent = "";
+            console.log("検索総件数:", totalcount);
 
-            // 全データ保存用
-            let allData = [];
 
-            try {
+            // ② 動画データをすべて取得
+            let offset = 0;
 
-                // ① 検索総件数を取得
-                status.textContent = "検索件数を取得中...";
+            while (offset < totalcount) {
 
-                const countResponse = await fetch(
-                    SERVER_URL + "/api/count",
+                status.textContent =
+                    "動画データ取得中：" +
+                    offset + " / " + totalcount + "件";
+
+                const response = await fetch(
+                    SERVER_URL + "/api/scrape",
                     {
                         method: "POST",
-
                         headers: {
                             "Content-Type": "application/json"
                         },
-
                         body: JSON.stringify({
                             text: text,
+                            offset: offset,
                             radio: radioState
                         })
                     }
                 );
 
-                if (!countResponse.ok) {
-
+                if (!response.ok) {
                     throw new Error(
-                        "検索件数取得エラー: HTTP " +
-                        countResponse.status
+                        "データ取得エラー: HTTP " + response.status
                     );
                 }
 
-                const countData = await countResponse.json();
+                const data = await response.json();
 
-                const totalcount = countData.totalcount;
-
-                console.log("検索総件数:", totalcount);
-
-
-                // ② 2500件ずつデータ取得
-                let offset = 0;
-
-                while (offset < totalcount) {
-
-                    status.textContent =
-                        "取得中：" +
-                        offset +
-                        " / " +
-                        totalcount +
-                        "件";
-
-                    const response = await fetch(
-                        SERVER_URL + "/api/scrape",
-                        {
-                            method: "POST",
-
-                            headers: {
-                                "Content-Type": "application/json"
-                            },
-
-                            body: JSON.stringify({
-                                text: text,
-                                offset: offset,
-                                radio: radioState
-                            })
-                        }
+                if (data.status !== "success") {
+                    throw new Error(
+                        data.error || "データ取得に失敗しました"
                     );
-
-                    if (!response.ok) {
-
-                        throw new Error(
-                            "データ取得エラー: HTTP " +
-                            response.status
-                        );
-                    }
-
-                    const data = await response.json();
-
-                    if (data.status !== "success") {
-
-                        throw new Error(
-                            data.error ||
-                            "データ取得に失敗しました"
-                        );
-                    }
-
-                    // 取得データを追加
-                    allData.push(...data.listdata);
-
-                    // 次のoffset
-                    offset = data.next_offset;
-
-                    console.log(
-                        "取得済み:",
-                        allData.length,
-                        "/",
-                        totalcount
-                    );
-
-                    // データが返らなければ終了
-                    if (data.count === 0) {
-                        break;
-                    }
                 }
 
+                allData.push(...data.listdata);
 
-                // ③ 結果表示
-                status.textContent =
-                    "取得完了：" +
-                    allData.length +
-                    "件";
+                offset = data.next_offset;
 
-                result.textContent = JSON.stringify(
-                    allData,
-                    null,
-                    2
+                console.log(
+                    "取得済み:",
+                    allData.length,
+                    "/",
+                    totalcount
                 );
 
-                console.log("最終取得件数:", allData.length);
-
-            } catch (error) {
-
-                status.textContent =
-                    "エラー：" + error.message;
-
-                console.error(error);
-
-            } finally {
-
-                // ボタンを有効化
-                getButton.disabled = false;
-
+                if (data.count === 0) {
+                    break;
+                }
             }
+
+
+            // ③ 全件取得完了
+            status.textContent =
+                "動画データ取得完了：" + allData.length + "件";
+
+
+            // ④ 統計計算を開始
+            status.textContent = "統計情報を計算中...";
+
+            const analyzeResponse = await fetch(
+                SERVER_URL + "/api/analyze",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        text: text
+                    })
+                }
+            );
+
+            if (!analyzeResponse.ok) {
+                throw new Error(
+                    "統計情報取得エラー: HTTP " +
+                    analyzeResponse.status
+                );
+            }
+
+            const analyzeData = await analyzeResponse.json();
+
+            if (analyzeData.status !== "success") {
+                throw new Error(
+                    analyzeData.error || "統計計算に失敗しました"
+                );
+            }
+
+
+            // ⑤ 動画データと統計情報を表示
+            status.textContent =
+                "取得・統計計算完了：" + allData.length + "件";
+
+            result.textContent =
+                "【統計情報】\n" +
+                JSON.stringify(analyzeData.statistics, null, 2) +
+                "\n\n【動画データ】\n" +
+                JSON.stringify(allData, null, 2);
+
+            console.log("統計情報:", analyzeData.statistics);
+            console.log("最終取得件数:", allData.length);
+
+        } catch (error) {
+
+            status.textContent = "エラー：" + error.message;
+
+            console.error(error);
+
+        } finally {
+
+            getButton.disabled = false;
+
         }
+    }
 
+    getButton.addEventListener("click", getHTML);
 
-        // ボタンをクリックしたら実行
-        getButton.addEventListener(
-            "click",
-            getHTML
-        );
-
-    </script>
-
+</script>
 </body>
 </html>
