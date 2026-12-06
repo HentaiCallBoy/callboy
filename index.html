@@ -5,7 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ニコニコ動画データ取得</title>
+    <title>ニコニコ統計サイト(仮)</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
@@ -14,12 +14,15 @@
     <h1>ニコニコ統計サイト(仮)</h1>
     <h2>投稿者：火星人☆☆</h2>
     <h2>⚠️ニコニコ非公式です！⚠️</h2>
+
+    <!-- 検索文字 -->
     <input
         type="text"
         id="myText"
         placeholder="検索する文字を入力"
     >
 
+    <!-- ラジオボタン -->
     <label>
         <input
             type="radio"
@@ -29,23 +32,33 @@
         再生数順
     </label>
 
+    <!-- 取得ボタン -->
     <button id="getButton">
-        HTMLを取得する
+        データを取得する
     </button>
 
+    <!-- 状態表示 -->
     <p id="status">待機中</p>
 
+    <!-- 統計情報 -->
     <h2>統計情報</h2>
     <div id="statistics"></div>
+
+    <!-- 年ごとの平均再生数グラフ -->
     <h2>年ごとの平均再生数</h2>
-    <div style="width: 700px;">
+
+    <div style="width: 700px; max-width: 100%;">
         <canvas id="yearChart"></canvas>
     </div>
 
+    <!-- 動画データ -->
     <h2>取得した動画データ</h2>
     <pre id="result">ここにデータが表示されます</pre>
 
+
 <script>
+
+    // HTML要素を取得
     const textInput = document.getElementById("myText");
     const getButton = document.getElementById("getButton");
     const status = document.getElementById("status");
@@ -54,24 +67,42 @@
 
     const radio = document.querySelector('input[name="option"]');
 
+    // Flaskサーバー
     const SERVER_URL = "https://callboy.onrender.com";
 
     // グラフを管理する変数
-    let viewsChart = null;
     let yearChart = null;
+
+
     // 年ごとの平均再生数グラフ
     function showYearChart(averageViews) {
 
-        const years = Object.keys(averageViews);
-        const values = Object.values(averageViews);
+        // データが存在しない場合
+        if (!averageViews || Object.keys(averageViews).length === 0) {
+            status.textContent = "年ごとの統計データがありません";
+            return;
+        }
+
+        // 年を昇順に並べる
+        const years = Object.keys(averageViews).sort(
+            (a, b) => Number(a) - Number(b)
+        );
+
+        // 年ごとの平均再生数
+        const values = years.map(
+            year => averageViews[year]
+        );
 
         const ctx = document.getElementById("yearChart");
 
+        // 既存のグラフを削除
         if (yearChart) {
             yearChart.destroy();
         }
 
+        // グラフを作成
         yearChart = new Chart(ctx, {
+
             type: "bar",
 
             data: {
@@ -86,9 +117,18 @@
             options: {
                 responsive: true,
 
+                plugins: {
+                    title: {
+                        display: true,
+                        text: "投稿年ごとの平均再生数"
+                    }
+                },
+
                 scales: {
+
                     y: {
                         beginAtZero: true,
+
                         title: {
                             display: true,
                             text: "平均再生数"
@@ -101,23 +141,30 @@
                             text: "投稿年"
                         }
                     }
+
                 }
             }
+
         });
     }
 
 
+    // データ取得処理
     async function getHTML() {
 
         const text = textInput.value.trim();
         const radioState = radio.checked;
 
+        // 検索文字の確認
         if (!text) {
             status.textContent = "検索文字を入力してください";
             return;
         }
 
+        // ボタンを無効化
         getButton.disabled = true;
+
+        // 表示を初期化
         result.textContent = "";
         statistics.textContent = "";
 
@@ -132,9 +179,11 @@
                 SERVER_URL + "/api/count",
                 {
                     method: "POST",
+
                     headers: {
                         "Content-Type": "application/json"
                     },
+
                     body: JSON.stringify({
                         text: text,
                         radio: radioState
@@ -144,15 +193,19 @@
 
             if (!countResponse.ok) {
                 throw new Error(
-                    "検索件数取得エラー: HTTP " + countResponse.status
+                    "検索件数取得エラー: HTTP " +
+                    countResponse.status
                 );
             }
 
             const countData = await countResponse.json();
+
             const totalcount = countData.totalcount;
 
+            console.log("検索総件数:", totalcount);
 
-            // ② 動画データをすべて取得
+
+            // ② 動画データを取得
             let offset = 0;
 
             while (offset < totalcount) {
@@ -165,9 +218,11 @@
                     SERVER_URL + "/api/scrape",
                     {
                         method: "POST",
+
                         headers: {
                             "Content-Type": "application/json"
                         },
+
                         body: JSON.stringify({
                             text: text,
                             offset: offset,
@@ -178,7 +233,8 @@
 
                 if (!response.ok) {
                     throw new Error(
-                        "データ取得エラー: HTTP " + response.status
+                        "データ取得エラー: HTTP " +
+                        response.status
                     );
                 }
 
@@ -190,10 +246,20 @@
                     );
                 }
 
+                // 取得したデータを追加
                 allData.push(...data.listdata);
 
+                // 次のoffsetへ
                 offset = data.next_offset;
 
+                console.log(
+                    "取得済み:",
+                    allData.length,
+                    "/",
+                    totalcount
+                );
+
+                // データが取得できなかった場合
                 if (data.count === 0) {
                     break;
                 }
@@ -207,9 +273,11 @@
                 SERVER_URL + "/api/analyze",
                 {
                     method: "POST",
+
                     headers: {
                         "Content-Type": "application/json"
                     },
+
                     body: JSON.stringify({
                         text: text
                     })
@@ -236,15 +304,32 @@
             const stats = analyzeData.statistics;
 
             statistics.innerHTML =
-                "<p>動画総数：" + stats["動画総数"] + "</p>" +
-                "<p>平均再生数：" + stats["平均再生数"] + "</p>" +
-                "<p>平均コメント数：" + stats["平均コメント数"] + "</p>" +
-                "<p>平均マイリスト数：" + stats["平均マイリスト数"] + "</p>";
+                "<p>動画総数：" +
+                stats["動画総数"] +
+                "件</p>" +
+
+                "<p>平均再生数：" +
+                Math.round(stats["平均再生数"]).toLocaleString() +
+                "回</p>" +
+
+                "<p>再生数の中央値：" +
+                stats["再生数の中央値"].toLocaleString() +
+                "回</p>" +
+
+                "<p>最大再生数：" +
+                stats["最大再生数"].toLocaleString() +
+                "回</p>" +
+
+                "<p>平均コメント数：" +
+                Math.round(stats["平均コメント数"]).toLocaleString() +
+                "件</p>" +
+
+                "<p>平均マイリスト数：" +
+                Math.round(stats["平均マイリスト数"]).toLocaleString() +
+                "件</p>";
 
 
-            // ⑤ グラフを表示
-            showViewsChart(stats);
-
+            // ⑤ 年ごとの平均再生数グラフ
             showYearChart(stats["average_views"]);
 
 
@@ -255,24 +340,42 @@
                 2
             );
 
+
+            // ⑦ 完了
             status.textContent =
-                "取得・統計計算完了：" + allData.length + "件";
+                "取得・統計計算完了：" +
+                allData.length +
+                "件";
 
             console.log("統計情報:", stats);
-            console.log("年ごとの平均再生数:", stats["average_views"]);
+
+            console.log(
+                "年ごとの平均再生数:",
+                stats["average_views"]
+            );
+
+            console.log(
+                "最終取得件数:",
+                allData.length
+            );
 
         } catch (error) {
 
-            status.textContent = "エラー：" + error.message;
+            status.textContent =
+                "エラー：" + error.message;
+
             console.error(error);
 
         } finally {
 
+            // ボタンを再び有効化
             getButton.disabled = false;
 
         }
     }
 
+
+    // ボタンクリックで実行
     getButton.addEventListener("click", getHTML);
 
 </script>
