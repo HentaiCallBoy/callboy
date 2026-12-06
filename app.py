@@ -36,29 +36,7 @@ def getparams(text, radio):
         "_context": "apiguide"
     }
 # データをHTML用に変換
-def format_data(listdata):
 
-    result = []
-
-    for item in listdata:
-
-        tags = item.get("tags", [])
-
-        if isinstance(tags, list):
-            tags = " ".join(tags)
-
-        result.append([
-            item.get("viewCounter"),
-            item.get("commentCounter"),
-            item.get("mylistCounter"),
-            item.get("likeCounter"),
-            item.get("lengthSeconds"),
-            item.get("startTime"),
-            tags,
-            item.get("contentType")
-        ])
-
-    return result
 
 
 # 検索結果の総件数を取得
@@ -133,14 +111,13 @@ def scrape():
             }), 400
 
         # APIから2500件取得
-        listdata = get500data(
+        result = get500data(
             text,
             offset,
             radio
         )
 
         # HTML用に変換
-        result = format_data(listdata)
 
         print("取得offset:", offset)
         print("取得件数:", len(result))
