@@ -16,7 +16,18 @@ def getparams(text):
     return {
         "q": text,
         "targets": "tags",
-        "fields": "viewCounter,commentCounter",
+        "fields": (
+    "contentId,"
+    "title,"
+    "viewCounter,"
+    "commentCounter,"
+    "mylistCounter,"
+    "likeCounter,"
+    "lengthSeconds,"
+    "startTime,"
+    "tags,"
+    "contentType"
+),
         "filters[viewCounter][gte]": 10,
         "_sort": "-commentCounter",
         "_offset": 0,
@@ -112,7 +123,13 @@ def scrape():
         result = [
             [
                 item["viewCounter"],
-                item["commentCounter"]
+                item["commentCounter"],
+                item["mylistCounter"],
+                item["likeCounter"],
+                item["lengthSeconds"],
+                item["startTime"],
+                item["tags"],
+                item["contentType"],
             ]
             for item in listdata
         ]
