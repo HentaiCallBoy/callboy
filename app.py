@@ -1,7 +1,7 @@
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
-from niconico import getdata
+from niconicoapi import getdata
 import requests
 import time
 
