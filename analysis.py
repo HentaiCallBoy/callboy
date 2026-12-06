@@ -29,7 +29,13 @@ def basic_statistics(data):
         if year not in yearlist:
             yearlist[year] = []
         yearlist[year].append(item)
+        year_data = dict(sorted(yearlist.items()))
     print(yearlist)
+    average_views = {}
+    for year, videos in year_data.items():
+        views = [item[1] for item in videos]
+        average = sum(views) / len(views)
+        average_views[year] = average
     # 統計計算
     result = {
     "動画総数": len(data),
@@ -38,7 +44,7 @@ def basic_statistics(data):
     "最大再生数": max(views),
     "平均コメント数": sum(comments) / len(comments),
     "平均マイリスト数": sum(mylists) / len(mylists),
-    "year": yearlist
+    "average_views": average_views
 }
 
     return result
