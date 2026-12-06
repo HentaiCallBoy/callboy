@@ -11,12 +11,13 @@
 
 <body>
 
-    <h1>Python Webスクレイピング</h1>
-
+    <h1>Pニコニコ統計サイト(仮)</h1>
+    <h1>投稿者：火星人☆☆</h1>
+    <h1>⚠️ニコニコ非公式です！⚠️</h1>
     <input
         type="text"
         id="myText"
-        placeholder="検索文字を入力"
+        placeholder="検索する文字を入力"
     >
 
     <label>
@@ -36,12 +37,6 @@
 
     <h2>統計情報</h2>
     <div id="statistics"></div>
-
-    <h2>全動画の統計グラフ</h2>
-    <div style="width: 700px;">
-        <canvas id="viewsChart"></canvas>
-    </div>
-
     <h2>年ごとの平均再生数</h2>
     <div style="width: 700px;">
         <canvas id="yearChart"></canvas>
@@ -64,50 +59,6 @@
     // グラフを管理する変数
     let viewsChart = null;
     let yearChart = null;
-
-
-    // 全体の統計グラフ
-    function showViewsChart(stats) {
-
-        const ctx = document.getElementById("viewsChart");
-
-        if (viewsChart) {
-            viewsChart.destroy();
-        }
-
-        viewsChart = new Chart(ctx, {
-            type: "bar",
-
-            data: {
-                labels: [
-                    "平均再生数",
-                    "中央値",
-                    "最大再生数"
-                ],
-
-                datasets: [{
-                    label: "再生数",
-                    data: [
-                        stats["平均再生数"],
-                        stats["再生数の中央値"],
-                        stats["最大再生数"]
-                    ]
-                }]
-            },
-
-            options: {
-                responsive: true,
-
-                scales: {
-                    y: {
-                        beginAtZero: true
-                    }
-                }
-            }
-        });
-    }
-
-
     // 年ごとの平均再生数グラフ
     function showYearChart(averageViews) {
 
