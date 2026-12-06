@@ -30,14 +30,23 @@ def getdata100(apisetting):
         time.sleep(wait_time)
 
     raise Exception(f"429エラーが続いたため中断: offset={apisetting['_offset']}")
-def getdata(apisetting):
-    max_work=5
-    apisettings = []
-    for offset in range(max_work):
-        apisetting = params.copy()
-        apisetting["_offset"] = offset*100
-        apisettings.append(apisetting)
-    with ThreadPoolExecutor(max_workers=max_work) as executor:
-        results = list(executor.map(getdata, apisettings))
-    print(results)
+def getdata(params, start_offset):
 
+    max_work = 5
+    apisettings = []
+
+    for i in range(max_work):
+
+        apisetting = params.copy()
+
+        apisetting["_offset"] = start_offset + i * 100
+
+        apisettings.append(apisetting)
+
+    with ThreadPoolExecutor(max_workers=max_work) as executor:
+
+        results = list(
+            executor.map(getdata100, apisettings)
+        )
+
+    return results
