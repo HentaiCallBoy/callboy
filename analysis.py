@@ -29,7 +29,7 @@ def basic_statistics(data):
         if year not in yearlist:
             yearlist[year] = []
         yearlist[year].append(item)
-    print(yearlist[year])
+    print(yearlist)
 
     return result
     # 統計計算
@@ -39,7 +39,8 @@ def basic_statistics(data):
     "再生数の中央値": sorted(views)[len(views) // 2],
     "最大再生数": max(views),
     "平均コメント数": sum(comments) / len(comments),
-    "平均マイリスト数": sum(mylists) / len(mylists)
+    "平均マイリスト数": sum(mylists) / len(mylists),
+    "year": yearlist
 }
 
     return result
