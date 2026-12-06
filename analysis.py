@@ -19,12 +19,12 @@ def basic_statistics(data):
 
     # 統計計算
     result = {
-        "total_videos": len(data),
-        "average_views": sum(views) / len(views),
-        "median_views": sorted(views)[len(views) // 2],
-        "max_views": max(views),
-        "average_comments": sum(comments) / len(comments),
-        "average_mylists": sum(mylists) / len(mylists)
-    }
+    "動画総数": len(data),
+    "平均再生数": sum(views) / len(views),
+    "再生数の中央値": sorted(views)[len(views) // 2],
+    "最大再生数": max(views),
+    "平均コメント数": sum(comments) / len(comments),
+    "平均マイリスト数": sum(mylists) / len(mylists)
+}
 
     return result
