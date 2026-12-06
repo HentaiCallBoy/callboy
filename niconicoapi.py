@@ -6,6 +6,7 @@ import json
 import os
 import base64
 from urllib.parse import quote
+from datetime import datetime
 
 TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search"
 
@@ -160,54 +161,37 @@ def save_data(text, data):
 
 # JSONファイル一覧
 def get_json_files():
-
     response = requests.get(
         GITHUB_API,
         headers=github_headers(),
         params={"ref": GITHUB_BRANCH},
-        timeout=30
-    )
-
+        timeout=30)
     if response.status_code == 404:
         return []
-
     response.raise_for_status()
-
     return [
         item["name"]
         for item in response.json()
         if item["type"] == "file"
-        and item["name"].endswith(".json")
-    ]
-
+        and item["name"].endswith(".json")]
 
 # JSONファイル削除
 def delete_json(delete=False):
-
     files = get_json_files()
-
     if not delete:
-
         for filename in files:
             print(filename)
-
         return files
-
     for filename in files:
-
         url = f"{GITHUB_API}/{quote(filename, safe='')}"
-
         response = requests.get(
             url,
             headers=github_headers(),
             params={"ref": GITHUB_BRANCH},
             timeout=30
         )
-
         response.raise_for_status()
-
         sha = response.json()["sha"]
-
         response = requests.delete(
             url,
             headers=github_headers(),
@@ -218,24 +202,21 @@ def delete_json(delete=False):
             },
             timeout=30
         )
-
         response.raise_for_status()
-
     print(f"{len(files)}個のJSONファイルを削除しました")
-
-
-# データ形式を変換
+    
 def format_data(listdata):
-
     result = []
-
     for item in listdata:
-
+        # 投稿日時を分解
+        date = datetime.fromisoformat(item["startTime"])
+        year = date.year
+        month = date.month
+        day = date.day
+        # タグを文字列に変換
         tags = item.get("tags", [])
-
         if isinstance(tags, list):
             tags = " ".join(tags)
-
         result.append([
             item.get("title"),
             item.get("viewCounter"),
@@ -243,7 +224,9 @@ def format_data(listdata):
             item.get("mylistCounter"),
             item.get("likeCounter"),
             item.get("lengthSeconds"),
-            item.get("startTime"),
+            year,
+            month,
+            day,
             tags,
             item.get("contentType")
         ])
