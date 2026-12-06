@@ -6,6 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ニコニコ動画データ取得</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
 <body>
@@ -39,7 +40,10 @@
 
     <!-- 結果表示 -->
     <h2>取得したデータ</h2>
-
+    <h2>動画データのグラフ</h2>
+    <div style="width: 700px;">
+        <canvas id="viewsChart"></canvas>
+    </div>
     <pre id="result">ここにデータが表示されます</pre>
 
 
@@ -197,7 +201,8 @@
                 "取得・統計計算完了：" + allData.length + "件";
 
            result.innerHTML =
-               "<h2>統計情報</h2>" +
+               "<h1>統計情報</h1>" +
+               "<h1>統計情報</h1>" +
                "<p>平均再生数：" + analyzeData.statistics["平均再生数"] + "</p>" +
                "<p>平均コメント数：" + analyzeData.statistics["平均コメント数"] + "</p>" +
                "<h2>動画データ</h2>" +
@@ -205,22 +210,37 @@
 
             console.log("統計情報:", analyzeData.statistics);
             console.log("最終取得件数:", allData.length);
-
+            const stats = analyzeData.statistics;
+            const ctx = document.getElementById("viewsChart");
+            new Chart(ctx, {
+                type: "bar",
+                data: {
+                    labels: ["平均再生数", "中央値", "最大再生数"],
+                    datasets: [{
+                        label: "再生数",
+                        data: [
+                            stats["平均再生数"],
+                            stats["再生数の中央値"],
+                            stats["最大再生数"]
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
         } catch (error) {
-
             status.textContent = "エラー：" + error.message;
-
             console.error(error);
-
-        } finally {
-
-            getButton.disabled = false;
-
+        } finally {getButton.disabled = false;
         }
     }
-
     getButton.addEventListener("click", getHTML);
-
 </script>
 </body>
 </html>
