@@ -1,7 +1,8 @@
 import requests
 import time
+from concurrent.futures import ThreadPoolExecutor
 TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search"
-def getdata(apisetting):
+def getdata100(apisetting):
     for attempt in range(6):
         # API取得
         response = requests.get(
@@ -29,4 +30,14 @@ def getdata(apisetting):
         time.sleep(wait_time)
 
     raise Exception(f"429エラーが続いたため中断: offset={apisetting['_offset']}")
+def getdata(apisetting):
+    max_work=5
+    apisettings = []
+    for offset in range(max_work):
+        apisetting = params.copy()
+        apisetting["_offset"] = offset*100
+        apisettings.append(apisetting)
+    with ThreadPoolExecutor(max_workers=max_work) as executor:
+        results = list(executor.map(getdata, apisettings))
+    print(results)
 
