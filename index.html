@@ -196,11 +196,12 @@
             status.textContent =
                 "取得・統計計算完了：" + allData.length + "件";
 
-            result.textContent =
-                "【統計情報】\n" +
-                JSON.stringify(analyzeData.statistics, null, 2) +
-                "\n\n【動画データ】\n" +
-                JSON.stringify(allData, null, 2);
+           result.innerHTML =
+               "<h2>統計情報</h2>" +
+               "<p>平均再生数：" + analyzeData.statistics["平均再生数"] + "</p>" +
+               "<p>平均コメント数：" + analyzeData.statistics["平均コメント数"] + "</p>" +
+               "<h2>動画データ</h2>" +
+               "<pre>" + JSON.stringify(allData, null, 2) + "</pre>";
 
             console.log("統計情報:", analyzeData.statistics);
             console.log("最終取得件数:", allData.length);
