@@ -1,6 +1,6 @@
 import requests
 import time
-
+TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search"
 def getdata(apisetting):
     for attempt in range(6):
         # API取得
