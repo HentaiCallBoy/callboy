@@ -54,64 +54,35 @@ def load_data(text):
 
     if response.status_code == 404:
         return None, None
-
     response.raise_for_status()
-
     result = response.json()
     sha = result["sha"]
-
     # GitHub APIから内容を取得
     encoded_content = result.get("content", "")
-
     if encoded_content.strip():
-        content = base64.b64decode(
-            encoded_content
-        ).decode("utf-8")
-
+        content = base64.b64decode(encoded_content).decode("utf-8")
     else:
         # APIのcontentが空ならダウンロードURLから取得
         download_url = result.get("download_url")
-
         if not download_url:
-            raise Exception(
-                f"GitHubのJSON内容が空です: {text}.json"
-            )
-
+            raise Exception(f"GitHubのJSON内容が空です: {text}.json")
         raw_response = requests.get(
             download_url,
             headers=github_headers(),
             timeout=60
         )
-
         raw_response.raise_for_status()
         content = raw_response.text
-
     # 空ファイルの場合
     if not content.strip():
         return [], sha
-
     try:
         return json.loads(content), sha
-
     except json.JSONDecodeError as e:
         raise Exception(
             f"JSONの解析に失敗しました: {text}.json "
             f"詳細: {e}"
         )
-
-    if response.status_code == 404:
-        return None, None
-
-    response.raise_for_status()
-
-    result = response.json()
-
-    content = base64.b64decode(
-        result["content"]
-    ).decode("utf-8")
-
-    return json.loads(content), result["sha"]
-
 
 # GitHubにJSONを保存する
 def save_data(text, data):
