@@ -4,7 +4,29 @@ from concurrent.futures import ThreadPoolExecutor
 
 TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search"
 
+def format_data(listdata):
 
+    result = []
+
+    for item in listdata:
+
+        tags = item.get("tags", [])
+
+        if isinstance(tags, list):
+            tags = " ".join(tags)
+
+        result.append([
+            item.get("viewCounter"),
+            item.get("commentCounter"),
+            item.get("mylistCounter"),
+            item.get("likeCounter"),
+            item.get("lengthSeconds"),
+            item.get("startTime"),
+            tags,
+            item.get("contentType")
+        ])
+
+    return result
 def getdata100(apisetting):
 
     for attempt in range(6):
@@ -92,5 +114,6 @@ def get500data(text, offset, radio):
 
     for batch in results:
         listdata.extend(batch)
+    listdataed=format_data(listdata)
 
-    return listdata
+    return listdataed
