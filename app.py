@@ -12,7 +12,6 @@ TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/content
 
 # APIからデータを取得する関数
 def getdata(apisetting):
-
     response = requests.get(
         TARGET_URL,
         params=apisetting,
@@ -23,17 +22,15 @@ def getdata(apisetting):
     response.raise_for_status()
 
     json_data = response.json()
-
     return json_data["data"]
 
 
 # APIパラメータを作成する関数
 def getparams(text):
-
     return {
         "q": text,
         "targets": "tags",
-        "fields": "contentId,title,viewCounter,commentCounter",
+        "fields": "viewCounter,commentCounter",
         "filters[viewCounter][gte]": 0,
         "_sort": "-commentCounter",
         "_offset": 0,
@@ -47,47 +44,33 @@ def get1000data(text, offset):
 
     totallistdata = []
 
-    # 100件取得する関数
     def fetch_page(i):
-
         params = getparams(text)
         params["_offset"] = offset + i
-
         return getdata(params)
 
-    # 5並列で取得
+    offsets = range(0, 1000, 100)
+
     with ThreadPoolExecutor(max_workers=5) as executor:
-
-        offsets = range(0, 1000, 100)
-
         results = executor.map(fetch_page, offsets)
 
         for listdata in results:
-
             totallistdata.extend(listdata)
-
-            # 100件未満なら終了
-            if len(listdata) < 100:
-                break
 
     return totallistdata
 
 
-# トップページ
+# サーバー動作確認
 @app.route("/")
 def home():
-
     return "Python Server is Running!"
 
 
-# 検索件数を取得
+# 総件数を取得
 @app.route("/api/count", methods=["POST"])
 def count():
-
     try:
-
         data = request.get_json()
-
         text = data.get("text", "")
 
         params = getparams(text)
@@ -103,7 +86,6 @@ def count():
         response.raise_for_status()
 
         json_data = response.json()
-
         totalcount = json_data["meta"]["totalCount"]
 
         return jsonify({
@@ -112,43 +94,52 @@ def count():
         })
 
     except requests.RequestException as e:
-
         return jsonify({
             "status": "error",
             "error": str(e)
         }), 500
 
+    except (ValueError, TypeError, AttributeError, KeyError) as e:
+        return jsonify({
+            "status": "error",
+            "error": str(e)
+        }), 400
 
-# 動画データを取得
+
+# データを取得
 @app.route("/api/scrape", methods=["POST"])
 def scrape():
-
     try:
-
         data = request.get_json()
 
         text = data.get("text", "")
         offset = int(data.get("offset", 0))
 
-        # 1000件取得
         listdata = get1000data(text, offset)
+
+        # viewCounterとcommentCounterだけのリストに変換
+        result = [
+            [
+                item["viewCounter"],
+                item["commentCounter"]
+            ]
+            for item in listdata
+        ]
 
         return jsonify({
             "status": "success",
-            "listdata": listdata,
-            "count": len(listdata),
-            "next_offset": offset + len(listdata)
+            "listdata": result,
+            "count": len(result),
+            "next_offset": offset + len(result)
         })
 
     except requests.RequestException as e:
-
         return jsonify({
             "status": "error",
             "error": str(e)
         }), 500
 
-    except (ValueError, TypeError) as e:
-
+    except (ValueError, TypeError, AttributeError, KeyError) as e:
         return jsonify({
             "status": "error",
             "error": str(e)
@@ -156,5 +147,4 @@ def scrape():
 
 
 if __name__ == "__main__":
-
     app.run(host="0.0.0.0", port=5000)
