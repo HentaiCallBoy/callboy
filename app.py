@@ -9,7 +9,6 @@ CORS(app)
 
 TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search"
 
-
 # APIからデータを取得する関数
 # 429エラーの場合は待機して再試行
 def getdata(apisetting):
@@ -99,7 +98,6 @@ def get1000data(text, offset,bool):
 def home():
 
     return "Python Server is Running!"
-
 
 # 総件数を取得
 @app.route("/api/count", methods=["POST"])
