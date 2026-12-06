@@ -166,39 +166,26 @@ def scrape():
         # JSONを読み込む
         listdata = load_data(text)
 
-        # JSONが存在する場合
+        # JSONが存在する場合は全件返す
         if listdata is not None:
 
-            result_data = listdata[offset:offset + 500]
+            result_data = listdata
 
-            # 保存データが足りなければAPIから追加取得
-            if len(result_data) < 500:
-
-                new_offset = len(listdata)
-
-                newdata = get500data(text, new_offset, radio)
-
-                save_data(newdata, text)
-
-                listdata.extend(newdata)
-
-                result_data = listdata[offset:offset + 500]
-
-        # JSONが存在しない場合
+        # JSONが存在しない場合はAPIから500件取得
         else:
 
             result_data = get500data(text, offset, radio)
 
             save_data(result_data, text)
 
-        # HTMLに返す
+        # HTML用に変換
         result = format_data(result_data)
 
         return jsonify({
             "status": "success",
             "listdata": result,
             "count": len(result),
-            "next_offset": offset + len(result)
+            "next_offset": len(result)
         })
 
     except Exception as e:
@@ -210,7 +197,6 @@ def scrape():
             "status": "error",
             "error": str(e)
         }), 500
-
 
 @app.route("/")
 def home():
