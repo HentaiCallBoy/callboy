@@ -60,3 +60,15 @@ def getdata(params, start_offset, request_count=25):
         )
 
     return results
+    # APIから最大2500件取得
+def get500data(text, offset, radio):
+    params = getparams(text, radio)
+
+    results = getdata(params, offset)
+
+    listdata = []
+
+    for batch in results:
+        listdata.extend(batch)
+
+    return listdata
