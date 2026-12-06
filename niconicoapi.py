@@ -1,4 +1,3 @@
-
 import requests
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -60,9 +59,32 @@ def getdata(params, start_offset, request_count=25):
         )
 
     return results
-    # APIから最大2500件取得
+
+
+# APIから最大2500件取得
 def get500data(text, offset, radio):
-    params = getparams(text, radio)
+
+    sort = "-viewCounter" if radio else "-commentCounter"
+
+    params = {
+        "q": text,
+        "targets": "tags",
+        "fields": (
+            "viewCounter,"
+            "commentCounter,"
+            "mylistCounter,"
+            "likeCounter,"
+            "lengthSeconds,"
+            "startTime,"
+            "tags,"
+            "contentType"
+        ),
+        "filters[viewCounter][gte]": 10,
+        "_sort": sort,
+        "_offset": 0,
+        "_limit": 100,
+        "_context": "apiguide"
+    }
 
     results = getdata(params, offset)
 
