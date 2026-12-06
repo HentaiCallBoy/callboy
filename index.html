@@ -40,55 +40,63 @@
 
 
     // 検索処理
-    async function getHTML() {
+    
+async function getHTML() {
 
-        const text = textInput.value.trim();
-        const radioState = radio.checked;
+    const text = textInput.value.trim();
+    const radioState = radio.checked;
 
-        // 入力チェック
-        if (!text) {
-            status.textContent = "検索文字を入力してください";
-            return;
+    if (!text) {
+        status.textContent = "検索文字を入力してください";
+        return;
+    }
+
+    getButton.disabled = true;
+    result.textContent = "";
+
+    try {
+
+        // ① API取得・JSON保存
+        status.textContent = "API取得・JSON保存中...";
+
+        const scrapeResponse = await fetch(
+            SERVER_URL + "/api/scrape",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    text: text,
+                    radio: radioState
+                })
+            }
+        );
+
+        if (!scrapeResponse.ok) {
+            throw new Error("API取得エラー");
         }
 
-        getButton.disabled = true;
-        result.textContent = "";
+        const scrapeData = await scrapeResponse.json();
 
-        try {
+        if (scrapeData.status !== "success") {
+            throw new Error(scrapeData.error);
+        }
 
-            // ① 検索件数を取得
-            status.textContent = "検索件数を取得中...";
+        const totalcount = scrapeData.totalcount;
 
-            const countResponse = await fetch(
-                SERVER_URL + "/api/count",
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        text: text,
-                        radio: radioState
-                    })
-                }
-            );
+        // ② JSONを1000件ずつ読み込む
+        let offset = 0;
+        let allData = [];
 
-            if (!countResponse.ok) {
-                throw new Error(
-                    "検索件数取得エラー: HTTP " +
-                    countResponse.status
-                );
-            }
+        while (offset < totalcount) {
 
-            const countData = await countResponse.json();
-            const totalcount = countData.totalcount;
-
-
-            // ② Pythonに一度だけデータを要求
-            status.textContent = "データ取得中...";
+            status.textContent =
+                "JSON読み込み中：" +
+                offset + " / " + totalcount + "件";
 
             const response = await fetch(
-                SERVER_URL + "/api/scrape",
+                SERVER_URL + "/api/file",
                 {
                     method: "POST",
                     headers: {
@@ -96,67 +104,52 @@
                     },
                     body: JSON.stringify({
                         text: text,
-                        offset: 0,
-                        radio: radioState
+                        offset: offset
                     })
                 }
             );
 
             if (!response.ok) {
-                throw new Error(
-                    "データ取得エラー: HTTP " +
-                    response.status
-                );
+                throw new Error("JSON読み込みエラー");
             }
 
             const data = await response.json();
 
             if (data.status !== "success") {
-                throw new Error(data.error || "データ取得に失敗しました");
+                throw new Error(data.error);
             }
 
+            allData.push(...data.listdata);
 
-            // ③ 受信した全データを保存
-            const allData = data.listdata;
+            offset = data.next_offset;
 
-
-            // ④ データを表示
-            status.textContent =
-                "表示準備中：" + allData.length +
-                " / " + totalcount + "件";
-
-            result.textContent = JSON.stringify(
-                allData,
-                null,
-                2
-            );
-
-
-            // ⑤ 完了
-            status.textContent =
-                "取得完了：" + allData.length + "件";
-
-
-            // データ件数の確認
-            console.log("検索総件数:", totalcount);
-            console.log("受信件数:", allData.length);
-            console.log("読み込み元:", data.source);
-
-
-        } catch (error) {
-
-            status.textContent =
-                "エラー：" + error.message;
-
-            console.error(error);
-
-        } finally {
-
-            // ボタンを有効化
-            getButton.disabled = false;
-
+            if (data.count === 0) {
+                break;
+            }
         }
+
+        // ③ 表示
+        status.textContent =
+            "取得完了：" + allData.length + "件";
+
+        result.textContent =
+            JSON.stringify(allData, null, 2);
+
+        console.log("検索総件数:", totalcount);
+        console.log("受信件数:", allData.length);
+
+    } catch (error) {
+
+        status.textContent = "エラー：" + error.message;
+        console.error(error);
+
+    } finally {
+
+        getButton.disabled = false;
+
     }
+}
+
 
 
     // ボタンクリックで実行
