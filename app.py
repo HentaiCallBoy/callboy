@@ -35,23 +35,6 @@ def getparams(text, radio):
         "_limit": 100,
         "_context": "apiguide"
     }
-
-
-# APIから最大2500件取得
-def get500data(text, offset, radio):
-
-    params = getparams(text, radio)
-
-    results = getdata(params, offset)
-
-    listdata = []
-
-    for batch in results:
-        listdata.extend(batch)
-
-    return listdata
-
-
 # データをHTML用に変換
 def format_data(listdata):
 
