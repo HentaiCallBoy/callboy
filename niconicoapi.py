@@ -9,7 +9,7 @@ TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/content
 
 def delete_json(bool):
     files = glob.glob("*.json")
-    if bool=false:
+    if bool==false:
         for filename in files:
         print(f"{len(files)}個のJSONファイルがあります")
     else:
