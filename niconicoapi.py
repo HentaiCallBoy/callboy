@@ -32,7 +32,7 @@ def getdata100(apisetting):
     raise Exception(f"429エラーが続いたため中断: offset={apisetting['_offset']}")
 def getdata(params, start_offset):
 
-    max_work = 50
+    max_work = 25
     apisettings = []
 
     for i in range(max_work):
