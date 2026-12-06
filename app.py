@@ -9,6 +9,7 @@ CORS(app)
 
 TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search"
 
+
 # APIからデータを取得する関数
 # 429エラーの場合は待機して再試行
 def getdata(apisetting):
@@ -64,33 +65,24 @@ def getparams(text):
     }
 
 
-# 1000件のデータを取得
-def get1000data(text, offset,bool):
+# 100件のデータを取得
+def get100data(text, offset, radio):
 
-    totallistdata = []
+    params = getparams(text)
+    params["_offset"] = offset
 
-    for i in range(0, 1000, 100):
+    listdata = getdata(params)
 
-        params = getparams(text)
-        params["_offset"] = offset + i
+    print(
+        "取得 offset:", offset,
+        "取得件数:", len(listdata),
+        "ボタン:", radio
+    )
 
-        listdata = getdata(params)
+    # APIへの連続アクセスを避ける
+    time.sleep(2)
 
-        totallistdata.extend(listdata)
-
-        print(
-            "取得 offset:", offset + i,
-            "取得件数:", len(listdata),
-            "ボタン:", bool
-        )
-
-        if len(listdata) < 100:
-            break
-
-        # APIへの連続アクセスを避ける
-        time.sleep(2)
-
-    return totallistdata
+    return listdata
 
 
 # サーバー動作確認
@@ -99,14 +91,16 @@ def home():
 
     return "Python Server is Running!"
 
+
 # 総件数を取得
 @app.route("/api/count", methods=["POST"])
 def count():
 
     try:
         data = request.get_json()
+
         text = data.get("text", "")
-        radio = data.get("radio")
+
         params = getparams(text)
         params["_limit"] = 1
 
@@ -137,7 +131,7 @@ def count():
         }), 500
 
 
-# データを取得
+# 100件ずつデータを取得
 @app.route("/api/scrape", methods=["POST"])
 def scrape():
 
@@ -147,7 +141,8 @@ def scrape():
         text = data.get("text", "")
         offset = int(data.get("offset", 0))
         radio = data.get("radio")
-        listdata = get1000data(text, offset,radio)
+
+        listdata = get100data(text, offset, radio)
 
         # 再生数とコメント数だけに変換
         result = [
