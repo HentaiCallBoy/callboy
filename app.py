@@ -17,8 +17,6 @@ def getparams(text):
         "q": text,
         "targets": "tags",
         "fields": (
-    "contentId,"
-    "title,"
     "viewCounter,"
     "commentCounter,"
     "mylistCounter,"
