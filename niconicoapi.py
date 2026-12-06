@@ -9,7 +9,7 @@ TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/content
 
 def delete_json(bool):
     files = glob.glob("*.json")
-    if bool==false:
+    if bool==False:
         for filename in files:
             name = os.path.splitext(filename)[0]
             print(name)
@@ -100,7 +100,7 @@ def getdata(params, start_offset, request_count=25):
 # APIから最大2500件取得
 def get500data(text, offset, radio):
     filename = f"{text}.json"
-    delete_json(false)
+    delete_json(False)
     if os.path.exists(filename):
         print("ファイルが存在します")
         with open(filename, "r", encoding="utf-8") as f:
