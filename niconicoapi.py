@@ -7,11 +7,15 @@ import glob
     
 TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search"
 
-def delete_json():
+def delete_json(bool):
     files = glob.glob("*.json")
-    for filename in files:
-        os.remove(filename)
-    print(f"{len(files)}個のJSONファイルを削除しました")
+    if bool=false:
+        for filename in files:
+        print(f"{len(files)}個のJSONファイルがあります")
+    else:
+        for filename in files:
+            os.remove(filename)
+        print(f"{len(files)}個のJSONファイルを削除しました")
 
 def save_data(text,data):
     filename = f"{text}.json"
@@ -95,7 +99,7 @@ def getdata(params, start_offset, request_count=25):
 # APIから最大2500件取得
 def get500data(text, offset, radio):
     filename = f"{text}.json"
-    delete_json()
+    delete_json(false)
     if os.path.exists(filename):
         print("ファイルが存在します")
         with open(filename, "r", encoding="utf-8") as f:
