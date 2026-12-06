@@ -131,12 +131,9 @@ def scrape():
             "next_offset": offset + len(result),
             "source": "api"
         })
-
     except Exception as e:
-
         print("SCRAPE ERROR")
         traceback.print_exc()
-
         return jsonify({
             "status": "error",
             "error": str(e)
@@ -144,30 +141,15 @@ def scrape():
 @app.route("/api/analyze", methods=["POST"])
 def analyze():
     try:
-        data = request.get_json(silent=True) or {}
-        text = data.get("text", "")
-
-        if not text:
-            return jsonify({"status": "error", "error": "検索文字がありません"}), 400
-
-        # GitHubから全データを読み込む
-        listdata, sha = load_data(text)
-
+        request_data = request.get_json(silent=True) or {}
+        listdata = request_data.get("data", [])
         if not listdata:
-            return jsonify({"status": "error", "error": "データがありません"}), 404
-
-        # 全データをanalysis.pyに渡す
+            return jsonify({ "status": "error","error": "データがありません"}), 400
         statistics = basic_statistics(listdata)
-
-        return jsonify({
-            "status": "success",
-            "statistics": statistics
-        })
-
+        return jsonify({"status": "success","statistics": statistics})
     except Exception as e:
         traceback.print_exc()
-        return jsonify({"status": "error", "error": str(e)}), 500
-
+        return jsonify({"status": "error","error": str(e)}), 500
 # サーバー動作確認
 @app.route("/")
 def home():
