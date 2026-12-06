@@ -1,21 +1,26 @@
+
 import requests
 import time
 from concurrent.futures import ThreadPoolExecutor
+
 TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search"
+
+
 def getdata100(apisetting):
+
     for attempt in range(6):
-        # API取得
+
         response = requests.get(
             TARGET_URL,
             params=apisetting,
             headers={"User-Agent": "Mozilla/5.0"},
-            timeout=30)
-        # 429エラー以外なら正常処理へ
+            timeout=30
+        )
+
         if response.status_code != 429:
             response.raise_for_status()
             return response.json()["data"]
 
-        # 待機時間を決定
         retry_after = response.headers.get("Retry-After")
 
         wait_time = (
@@ -24,18 +29,23 @@ def getdata100(apisetting):
             else 2 * (2 ** attempt)
         )
 
-        print(f"429エラー offset:{apisetting['_offset']} 待機:{wait_time}秒")
+        print(
+            f"429エラー offset:{apisetting['_offset']} "
+            f"待機:{wait_time}秒"
+        )
 
-        # 待機して次の試行へ
         time.sleep(wait_time)
 
-    raise Exception(f"429エラーが続いたため中断: offset={apisetting['_offset']}")
-def getdata(params, start_offset):
+    raise Exception(
+        f"429エラーが続いたため中断: offset={apisetting['_offset']}"
+    )
 
-    max_work = 25
+
+def getdata(params, start_offset, request_count=25):
+
     apisettings = []
 
-    for i in range(max_work):
+    for i in range(request_count):
 
         apisetting = params.copy()
 
@@ -43,7 +53,7 @@ def getdata(params, start_offset):
 
         apisettings.append(apisetting)
 
-    with ThreadPoolExecutor(max_workers=max_work) as executor:
+    with ThreadPoolExecutor(max_workers=25) as executor:
 
         results = list(
             executor.map(getdata100, apisettings)
