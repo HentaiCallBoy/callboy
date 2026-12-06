@@ -1,20 +1,21 @@
 import requests
 import time
 from concurrent.futures import ThreadPoolExecutor
-
+import json
+import os
 TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search"
 
+def save_data(text,data):
+    filename = f"{text}.json"
+    with open(filename, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=4)
+        
 def format_data(listdata):
-
     result = []
-
     for item in listdata:
-
         tags = item.get("tags", [])
-
         if isinstance(tags, list):
             tags = " ".join(tags)
-
         result.append([
             item.get("viewCounter"),
             item.get("commentCounter"),
@@ -25,8 +26,8 @@ def format_data(listdata):
             tags,
             item.get("contentType")
         ])
-
     return result
+    
 def getdata100(apisetting):
 
     for attempt in range(6):
@@ -85,13 +86,25 @@ def getdata(params, start_offset, request_count=25):
 
 # APIから最大2500件取得
 def get500data(text, offset, radio):
+    filename = f"{text}.json"
+    if os.path.exists(filename):
+        print("ファイルが存在します")
+        with open(filename, "r", encoding="utf-8") as f:
+            listdataed = json.load(f)
+            print(listdataed)
+            print("JSONファイル読み込み完了")
+            print("保存件数:", len(listdataed))
 
-    sort = "-viewCounter" if radio else "-commentCounter"
-
-    params = {
-        "q": text,
-        "targets": "tags",
-        "fields": (
+if len(listdataed) > 0:
+    print("最初のデータ:")
+    print(json.dumps(listdataed[0], ensure_ascii=False, indent=4))
+    else:
+        print("ファイルが存在しません")
+        sort = "-viewCounter" if radio else "-commentCounter"
+        params = {
+            "q": text,
+            "targets": "tags",
+            "fields": (
             "viewCounter,"
             "commentCounter,"
             "mylistCounter,"
@@ -99,21 +112,16 @@ def get500data(text, offset, radio):
             "lengthSeconds,"
             "startTime,"
             "tags,"
-            "contentType"
-        ),
-        "filters[viewCounter][gte]": 10,
-        "_sort": sort,
-        "_offset": 0,
-        "_limit": 100,
-        "_context": "apiguide"
-    }
-
-    results = getdata(params, offset)
-
-    listdata = []
-
-    for batch in results:
-        listdata.extend(batch)
-    listdataed=format_data(listdata)
-
+            "contentType"),
+            "filters[viewCounter][gte]": 10,
+            "_sort": sort,
+            "_offset": 0,
+            "_limit": 100,
+            "_context": "apiguide"}
+        results = getdata(params, offset)
+        listdata = []
+        for batch in results:
+            listdata.extend(batch)
+        listdataed=format_data(listdata)
+        save_data(text,listdataed)
     return listdataed
