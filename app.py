@@ -74,7 +74,26 @@ def getparams(text, radio):
         "_limit": 100,
         "_context": "apiguide"
     }
+@app.route("/api/count", methods=["POST"])
+def count():
 
+    try:
+        data = request.get_json(silent=True) or {}
+
+        text = data.get("text", "")
+        radio = data.get("radio", False)
+
+        params = getparams(text, radio)
+        params["_limit"] = 1
+
+        response = requests.get(
+            TARGET_URL,
+            params=params,
+            headers={"User-Agent": "Mozilla/5.0"},
+            timeout=30
+        )
+
+        response.raise_for_status()
 
 # 500件のデータをAPIから取得
 def get500data(text, offset, radio):
