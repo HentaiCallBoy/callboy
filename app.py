@@ -3,7 +3,36 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 from niconicoapi import getdata
 import requests
+import json
+import os
 
+def save_data(listdata, text):
+    filename = f"{text}.json"
+    if os.path.exists(filename):
+        with open(filename, "r", encoding="utf-8") as f:
+            olddata = json.load(f)
+    else:
+        olddata = []
+    olddata.extend(listdata)
+    with open(filename, "w", encoding="utf-8") as f:
+        json.dump(olddata, f, ensure_ascii=False)
+    print("保存先:", filename)
+    print("保存件数:", len(olddata))
+def load_data(text):
+
+    filename = f"{text}.json"
+
+    if os.path.exists(filename):
+
+        with open(filename, "r", encoding="utf-8") as f:
+            listdata = json.load(f)
+
+        print("読み込み件数:", len(listdata))
+        return listdata
+
+    else:
+        print("保存データがありません:", filename)
+        return None
 app = Flask(__name__)
 CORS(app)
 
@@ -35,89 +64,26 @@ def getparams(text):
 
 
 # 500件のデータを取得（5並列）
-def get500data(text, offset, radio):
-
-    params = getparams(text)
-
-    # niconicoapi.pyに並列取得を依頼
-    results = getdata(params, offset)
-
-    # 5つの取得結果を1つのリストにまとめる
-    listdata = [
-        item
-        for batch in results
-        for item in batch
-    ]
-
-    print(
-        "取得 offset:", offset,
-        "取得件数:", len(listdata),
-        "ボタン:", radio
-    )
-
-    return listdata
-
-
-# サーバー動作確認
-@app.route("/")
-def home():
-
-    return "Python Server is Running!"
-
-
-# 総件数を取得
-@app.route("/api/count", methods=["POST"])
-def count():
-
-    try:
-        data = request.get_json()
-
-        text = data.get("text", "")
-
-        params = getparams(text)
-        params["_limit"] = 1
-
-        response = requests.get(
-            TARGET_URL,
-            params=params,
-            headers={"User-Agent": "Mozilla/5.0"},
-            timeout=30
-        )
-
-        response.raise_for_status()
-
-        json_data = response.json()
-        totalcount = json_data["meta"]["totalCount"]
-
-        return jsonify({
-            "status": "success",
-            "totalcount": totalcount
-        })
-
-    except Exception as e:
-
-        print("countエラー:", repr(e))
-
-        return jsonify({
-            "status": "error",
-            "error": str(e)
-        }), 500
-
-
-# 500件ずつデータを取得
 @app.route("/api/scrape", methods=["POST"])
 def scrape():
-
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
 
         text = data.get("text", "")
         offset = int(data.get("offset", 0))
-        radio = data.get("radio")
+        radio = data.get("radio", False)
 
-        listdata = get500data(text, offset, radio)
+        # ① JSONファイルがあるか確認
+        listdata = load_data(text)
 
-        # 再生数とコメント数だけに変換
+        # ② ファイルがなければAPI取得
+        if listdata is None:
+            listdata = get500data(text, offset, radio)
+
+            # ③ 取得データを保存
+            save_data(listdata, text)
+
+        # ④ HTMLに返すデータを作成
         result = [
             [
                 item["viewCounter"],
@@ -126,8 +92,8 @@ def scrape():
                 item["likeCounter"],
                 item["lengthSeconds"],
                 item["startTime"],
-                item["tags"],
-                item["contentType"],
+                " ".join(item["tags"]) if isinstance(item["tags"], list) else item["tags"],
+                item["contentType"]
             ]
             for item in listdata
         ]
@@ -140,7 +106,6 @@ def scrape():
         })
 
     except Exception as e:
-
         import traceback
         traceback.print_exc()
 
