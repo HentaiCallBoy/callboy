@@ -77,7 +77,6 @@
     // 年ごとの平均再生数グラフ
     function showYearChart(averageViews) {
 
-        // データが存在しない場合
         if (!averageViews || Object.keys(averageViews).length === 0) {
             status.textContent = "年ごとの統計データがありません";
             return;
@@ -141,10 +140,8 @@
                             text: "投稿年"
                         }
                     }
-
                 }
             }
-
         });
     }
 
@@ -246,7 +243,7 @@
                     );
                 }
 
-                // 取得したデータを追加
+                // 取得した動画データを追加
                 allData.push(...data.listdata);
 
                 // 次のoffsetへ
@@ -266,7 +263,7 @@
             }
 
 
-            // ③ 統計計算
+            // ③ 取得したデータを直接Pythonに送信して統計計算
             status.textContent = "統計情報を計算中...";
 
             const analyzeResponse = await fetch(
@@ -279,7 +276,7 @@
                     },
 
                     body: JSON.stringify({
-                        text: text
+                        data: allData
                     })
                 }
             );
@@ -305,7 +302,7 @@
 
             statistics.innerHTML =
                 "<p>動画総数：" +
-                stats["動画総数"] +
+                stats["動画総数"].toLocaleString() +
                 "件</p>" +
 
                 "<p>平均再生数：" +
