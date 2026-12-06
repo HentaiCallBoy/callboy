@@ -9,7 +9,6 @@ CORS(app)
 
 TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search"
 
-
 # APIからデータを取得する関数
 # 429エラーの場合は待機して再試行
 def getdata(apisetting):
@@ -22,7 +21,6 @@ def getdata(apisetting):
             headers={"User-Agent": "Mozilla/5.0"},
             timeout=30
         )
-
         if response.status_code == 429:
 
             retry_after = response.headers.get("Retry-After")
