@@ -130,7 +130,7 @@ def scrape():
             offset,
             radio
         )
-        print(======)
+        print("======")
         print("取得offset:", offset)
         print("取得件数:", len(result))
 
