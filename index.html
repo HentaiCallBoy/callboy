@@ -1,55 +1,40 @@
-
 <!DOCTYPE html>
 <html lang="ja">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ニコニコ統計サイト(仮)</title>
 </head>
-
 <body>
-
     <h1>ニコニコ統計サイト(仮22222222222)</h1>
     <h2>投稿者：火星人☆☆</h2>
     <h2>⚠️ニコニコ非公式です！⚠️</h2>
-
     <!-- 検索文字 -->
     <input
         type="text"
         id="myText"
-        placeholder="検索する文字を入力"
-    >
-
+        placeholder="検索する文字を入力">
     <!-- ラジオボタン -->
     <label>
         <input
             type="radio"
             name="option"
-            value="true"
-        >
+            value="true">
         再生数順
     </label>
-
     <!-- 取得ボタン -->
     <button id="getButton">
         データを取得する
     </button>
-
     <!-- 状態表示 -->
     <h2>取得状況</h2>
 <p id="status">待機中</p>
 <p id="totalCount"></p>
 <p id="receivedCount"></p>
-
 <h2>取得したデータ</h2>
 <pre id="videoList"></pre>
-
-
 <script>
-
 const SERVER_URL = "https://callboy.onrender.com";
-
 // HTML要素
 const textInput = document.getElementById("myText");
 const getButton = document.getElementById("getButton");
@@ -58,47 +43,32 @@ const status = document.getElementById("status");
 const totalCountElement = document.getElementById("totalCount");
 const receivedCountElement = document.getElementById("receivedCount");
 const videoListElement = document.getElementById("videoList");
-
 // 全動画データを保存する変数
 let allData = [];
-
-
 // ==========================================
 // データ取得
 // ==========================================
-
 async function getHTML() {
-
     const text = textInput.value.trim();
-
     const radio = document.querySelector(
         'input[name="option"]:checked'
     );
-
     const radioState = radio ? radio.value === "true" : false;
-
     if (!text) {
         status.textContent = "検索文字を入力してください";
         return;
     }
-
     getButton.disabled = true;
-
     // 初期化
     allData = [];
-
     totalCountElement.textContent = "";
     receivedCountElement.textContent = "";
     videoListElement.textContent = "";
-
     try {
-
         // ==================================
         // 1. 検索総件数を取得
-        // ==================================
-
+        // =================================
         status.textContent = "検索件数を取得中...";
-
         const countResponse = await fetch(
             SERVER_URL + "/api/count",
             {
@@ -112,27 +82,19 @@ async function getHTML() {
                 })
             }
         );
-
         const countData = await countResponse.json();
-
         if (!countResponse.ok) {
             throw new Error(
                 countData.error || "検索件数の取得に失敗しました"
             );
         }
-
         const totalcount = countData.totalcount;
-
         totalCountElement.textContent =
             "検索総件数：" + totalcount + "件";
-
-
         // ==================================
         // 2. ストリーミング開始
         // ==================================
-
         status.textContent = "データ取得を開始しています...";
-
         const response = await fetch(
             SERVER_URL + "/api/stream",
             {
@@ -147,10 +109,8 @@ async function getHTML() {
                 })
             }
         );
-
         if (!response.ok) {
             const errorText = await response.text();
-
             throw new Error(
                 "ストリーミングエラー: HTTP " +
                 response.status +
@@ -158,34 +118,23 @@ async function getHTML() {
                 errorText
             );
         }
-
         if (!response.body) {
             throw new Error("ストリーミングを利用できません");
         }
-
-
         // ==================================
         // 3. ストリーミング受信準備
         // ==================================
-
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
-
         let buffer = "";
-
-
         // ==================================
         // 4. データ受信
         // ==================================
-
         while (true) {
-
             const { value, done } = await reader.read();
-
             if (done) {
                 break;
             }
-
             buffer += decoder.decode(
                 value,
                 { stream: true }
