@@ -46,7 +46,7 @@ def getparams(text, radio):
 def count():
 
     try:
-
+        print("count")
         data = request.get_json(silent=True) or {}
 
         text = data.get("text", "")
