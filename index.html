@@ -49,41 +49,54 @@
 
 <script>
 
+const SERVER_URL = "https://callboy.onrender.com";
+
+// HTML要素
 const textInput = document.getElementById("myText");
 const getButton = document.getElementById("getButton");
 const status = document.getElementById("status");
+
 const totalCountElement = document.getElementById("totalCount");
 const receivedCountElement = document.getElementById("receivedCount");
 
-const radio = document.querySelector('input[name="option"]');
+// 全動画データを保存する変数
+let allData = [];
 
-const SERVER_URL = "https://callboy.onrender.com";
 
-
-// =====================================
-// データ取得処理
-// =====================================
+// ==========================================
+// データ取得
+// ==========================================
 
 async function getHTML() {
 
     const text = textInput.value.trim();
-    const radioState = radio.checked;
 
+    const radio = document.querySelector(
+        'input[name="option"]:checked'
+    );
+
+    const radioState = radio ? radio.value === "true" : false;
+
+    // 検索文字の確認
     if (!text) {
         status.textContent = "検索文字を入力してください";
         return;
     }
 
+    // ボタンを無効化
     getButton.disabled = true;
+
+    // 初期化
+    allData = [];
 
     totalCountElement.textContent = "";
     receivedCountElement.textContent = "";
 
     try {
 
-        // =====================================
-        // ① 検索総件数を取得
-        // =====================================
+        // ==================================
+        // 1. 検索総件数を取得
+        // ==================================
 
         status.textContent = "検索件数を取得中...";
 
@@ -91,11 +104,9 @@ async function getHTML() {
             SERVER_URL + "/api/count",
             {
                 method: "POST",
-
                 headers: {
                     "Content-Type": "application/json"
                 },
-
                 body: JSON.stringify({
                     text: text,
                     radio: radioState
@@ -119,9 +130,9 @@ async function getHTML() {
         console.log("検索総件数:", totalcount);
 
 
-        // =====================================
-        // ② ストリーミング通信開始
-        // =====================================
+        // ==================================
+        // 2. ストリーミング開始
+        // ==================================
 
         status.textContent = "データ取得を開始しています...";
 
@@ -129,11 +140,9 @@ async function getHTML() {
             SERVER_URL + "/api/stream",
             {
                 method: "POST",
-
                 headers: {
                     "Content-Type": "application/json"
                 },
-
                 body: JSON.stringify({
                     text: text,
                     offset: 0,
@@ -143,8 +152,14 @@ async function getHTML() {
         );
 
         if (!response.ok) {
+
+            const errorText = await response.text();
+
             throw new Error(
-                "ストリーミングエラー: HTTP " + response.status
+                "ストリーミングエラー: HTTP " +
+                response.status +
+                " " +
+                errorText
             );
         }
 
@@ -153,9 +168,9 @@ async function getHTML() {
         }
 
 
-        // =====================================
-        // ③ ストリーム受信準備
-        // =====================================
+        // ==================================
+        // 3. ストリーミング受信の準備
+        // ==================================
 
         const reader = response.body.getReader();
 
@@ -163,115 +178,152 @@ async function getHTML() {
 
         let buffer = "";
 
-        let finalCount = 0;
 
-
-        // =====================================
-        // ④ データを繰り返し受信
-        // =====================================
+        // ==================================
+        // 4. データを順番に受信
+        // ==================================
 
         while (true) {
 
             const { value, done } = await reader.read();
 
-            if (done) break;
-
+            if (done) {
+                break;
+            }
 
             // バイト列を文字列に変換
-            buffer += decoder.decode(value, {
-                stream: true
-            });
+            buffer += decoder.decode(
+                value,
+                { stream: true }
+            );
 
-
-            // 改行で分割
+            // 改行でJSONを分割
             const lines = buffer.split("\n");
 
-            // 不完全な行を保存
+            // 最後の不完全な行は保存
             buffer = lines.pop();
 
-
-            // =====================================
-            // ⑤ JSONを解析
-            // =====================================
-
+            // 完全なJSONを処理
             for (const line of lines) {
 
-                if (!line.trim()) continue;
-
-                const data = JSON.parse(line);
-
-                console.log("受信データ:", data);
-
-                if (!data.success) {
-                    throw new Error(
-                        "Python側の取得処理に失敗しました"
-                    );
+                if (!line.trim()) {
+                    continue;
                 }
 
-                finalCount = data.count;
+                const result = JSON.parse(line);
 
 
-                // 画面に反映
-                receivedCountElement.textContent =
-                    "現在までの累計取得件数：" +
-                    data.count + "件";
+                // ==================================
+                // 5. 動画データを受信
+                // ==================================
 
-                status.textContent = "データ取得中...";
+                if ("data" in result) {
+
+                    allData = result.data;
+
+                    console.log(
+                        "動画データ受信:",
+                        allData.length
+                    );
+
+                    status.textContent =
+                        "動画データの受信が完了しました";
+
+                }
+
+
+                // ==================================
+                // 6. 進捗通知を受信
+                // ==================================
+
+                else {
+
+                    if (!result.success) {
+                        throw new Error(
+                            "Python側の取得処理に失敗しました"
+                        );
+                    }
+
+                    receivedCountElement.textContent =
+                        "現在までの累計取得件数：" +
+                        result.count +
+                        "件";
+
+                    status.textContent = "データ取得中...";
+
+                    console.log(
+                        "現在の取得件数:",
+                        result.count
+                    );
+
+                }
+
             }
+
         }
 
 
-        // =====================================
-        // ⑥ 最後に残ったデータを処理
-        // =====================================
+        // ==================================
+        // 7. 最後に残ったJSONを処理
+        // ==================================
 
         buffer += decoder.decode();
 
         if (buffer.trim()) {
 
-            const data = JSON.parse(buffer);
+            const result = JSON.parse(buffer);
 
-            if (!data.success) {
-                throw new Error(
-                    "Python側の取得処理に失敗しました"
-                );
+            if ("data" in result) {
+
+                allData = result.data;
+
+            } else {
+
+                if (!result.success) {
+                    throw new Error(
+                        "Python側の取得処理に失敗しました"
+                    );
+                }
+
+                receivedCountElement.textContent =
+                    "現在までの累計取得件数：" +
+                    result.count +
+                    "件";
+
             }
 
-            finalCount = data.count;
-
-            receivedCountElement.textContent =
-                "現在までの累計取得件数：" +
-                data.count + "件";
         }
 
 
-        // =====================================
-        // ⑦ 完了
-        // =====================================
+        // ==================================
+        // 8. 取得完了
+        // ==================================
 
-        status.textContent =
-            "取得完了！";
+        status.textContent = "取得完了！";
 
-        console.log("最終取得件数:", finalCount);
+        console.log("最終取得件数:", allData.length);
+        console.log("全動画データ:", allData);
+
 
     } catch (error) {
 
-        status.textContent =
-            "エラー：" + error.message;
+        status.textContent = "エラー：" + error.message;
 
         console.error(error);
 
     } finally {
 
+        // ボタンを再び有効化
         getButton.disabled = false;
 
     }
+
 }
 
 
-// =====================================
-// ⑧ ボタンクリックで実行
-// =====================================
+// ==========================================
+// ボタンにイベントを登録
+// ==========================================
 
 getButton.addEventListener("click", getHTML);
 
