@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 
@@ -5,7 +6,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ニコニコ統計サイト(仮)</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
 <body>
@@ -37,223 +37,245 @@
     </button>
 
     <!-- 状態表示 -->
-    <p id="status"></p>
-    <!-- 統計情報 -->
-    <h2>統計情報</h2>
-    <div id="statistics"></div>
+    <h2>取得状況</h2>
+    <p id="status">待機中</p>
 
-    <!-- 年ごとの平均再生数グラフ -->
-    <h2>年ごとの平均再生数</h2>
+    <!-- 検索総件数 -->
+    <p id="totalCount"></p>
 
-    <div style="width: 700px; max-width: 100%;">
-        <canvas id="yearChart"></canvas>
-    </div>
-
-    <!-- 動画データ -->
-    <h2>取得した動画データ</h2>
-    <pre id="result">ここにデータが表示されます</pre>
-
+    <!-- 累計取得件数 -->
+    <p id="receivedCount"></p>
 
 
 <script>
+
 const textInput = document.getElementById("myText");
 const getButton = document.getElementById("getButton");
 const status = document.getElementById("status");
-const result = document.getElementById("result");
-const statistics = document.getElementById("statistics");
-const radio = document.querySelector('input[name="option"]');
-const SERVER_URL = "https://callboy.onrender.com";
-let yearChart = null;
+const totalCountElement = document.getElementById("totalCount");
+const receivedCountElement = document.getElementById("receivedCount");
 
-// 年ごとの平均再生数グラフ
-function showYearChart(averageViews) {
-    if (!averageViews || Object.keys(averageViews).length === 0) {
-        status.textContent = "年ごとの統計データがありません";
-        return;
-    }
-    const years = Object.keys(averageViews).sort((a, b) => Number(a) - Number(b));
-    const values = years.map(year => averageViews[year]);
-    const ctx = document.getElementById("yearChart");
-    if (yearChart) yearChart.destroy();
-    yearChart = new Chart(ctx, {
-        type: "bar",
-        data: {
-            labels: years.map(year => year + "年"),
-            datasets: [{
-                label: "平均再生数",
-                data: values
-            }]
-        },
-        options: {
-            responsive: true,
-            plugins: {
-                title: {
-                    display: true,
-                    text: "投稿年ごとの平均再生数"
-                }
-            },
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    title: {
-                        display: true,
-                        text: "平均再生数"
-                    }
-                },
-                x: {
-                    title: {
-                        display: true,
-                        text: "投稿年"
-                    }
-                }
-            }
-        }
-    });
-}
+const radio = document.querySelector('input[name="option"]');
+
+const SERVER_URL = "https://callboy.onrender.com";
+
+
+// =====================================
 // データ取得処理
+// =====================================
+
 async function getHTML() {
+
     const text = textInput.value.trim();
     const radioState = radio.checked;
+
     if (!text) {
         status.textContent = "検索文字を入力してください";
         return;
     }
+
     getButton.disabled = true;
-    result.textContent = "";
-    statistics.textContent = "";
-    let allData = [];
+
+    totalCountElement.textContent = "";
+    receivedCountElement.textContent = "";
+
     try {
+
+        // =====================================
         // ① 検索総件数を取得
+        // =====================================
+
         status.textContent = "検索件数を取得中...";
-        const countResponse = await fetch(SERVER_URL + "/api/count", {
-            method: "POST",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({
-                text: text,
-                radio: radioState
-            })
-        });
-        const countData = await countResponse.json();
-        if (!countResponse.ok) throw new Error("検索件数取得エラー: HTTP " + countResponse.status + " / " + (countData.error || "詳細不明"));
-        const totalcount = countData.totalcount;
-        status.textContent ="検索総件数：" + totalcount;
-        console.log("検索総件数:", totalcount);
-        //<途中経過取得>
-        const response = await fetch(SERVER_URL + "/api/stream",
-                                     {method: "POST",
-                                      headers: {
-                                          "Content-Type": "application/json"
-                                      },
-                                      body: JSON.stringify({
-                                          text: "text",
-                                      })
-                                     });
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-        while (true) {
-            const { value, done } = await reader.read();
-            if (done) break;
-            buffer += decoder.decode(value, {
-                stream: true
-            });
-            const lines = buffer.split("\n");
-            buffer = lines.pop();
-            for (const line of lines) {
-                if (!line.trim()) continue;
-                const result = JSON.parse(line);
-                console.log("件数:", result.count);
-                console.log("成功:", result.success);
-            }
-        }
-    // ⑦ 最後に残ったデータを処理
-    buffer += decoder.decode();
-    if (buffer.trim()) {
-        const result = JSON.parse(buffer);
-        if (result.type === "data") {
-            allData.push(...result.data);
-        }
-    }
-    console.log("最終受信件数:", allData.length);
-}
-        // ② 動画データを取得
-        /* let offset = 0;
-        while (offset < totalcount) {
-            status.textContent = "動画データ取得中：" + offset + " / " + totalcount + "件";
-            
-            const data = await response.json();
-            if (!response.ok) throw new Error("データ取得エラー: HTTP " + response.status + " / " + (data.error || "詳細不明"));
-            if (data.status !== "success") throw new Error(data.error || "データ取得に失敗しました");
-            allData.push(...data.listdata);
-            offset = data.next_offset;
-            console.log("取得済み:", allData.length, "/", totalcount);
-            if (data.count === 0) break;
-        }
 
-        // ③ 取得データを確認
-        console.log("送信する動画件数:", allData.length);
-        console.log("送信データの先頭:", allData[0]);
-        console.log("送信データの末尾:", allData[allData.length - 1]);
-        if (allData.length === 0) throw new Error("取得した動画データがありません");
-
-        // ④ 取得データをPythonに送信して統計計算
-        status.textContent = "統計情報を計算中：" + allData.length + "件";
-        const analyzeResponse = await fetch(SERVER_URL + "/api/analyze", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                data: allData
-            })
-        });
-        const analyzeData = await analyzeResponse.json();
-        if (!analyzeResponse.ok) throw new Error("統計情報取得エラー: HTTP " + analyzeResponse.status + " / " + (analyzeData.error || "詳細不明"));
-        if (analyzeData.status !== "success") throw new Error(analyzeData.error || "統計計算に失敗しました");
-
-        // ⑤ 統計情報を表示
-        const stats = analyzeData.statistics;
-        statistics.innerHTML =
-            "<p>動画総数：" + stats["動画総数"].toLocaleString() + "件</p>" +
-            "<p>平均再生数：" + Math.round(stats["平均再生数"]).toLocaleString() + "回</p>" +
-            "<p>再生数の中央値：" + stats["再生数の中央値"].toLocaleString() + "回</p>" +
-            "<p>最大再生数：" + stats["最大再生数"].toLocaleString() + "回</p>" +
-            "<p>平均コメント数：" + Math.round(stats["平均コメント数"]).toLocaleString() + "件</p>" +
-            "<p>平均マイリスト数：" + Math.round(stats["平均マイリスト数"]).toLocaleString() + "件</p>";
-
-        // ⑥ 年ごとの平均再生数グラフ
-        showYearChart(stats["average_views"]);
-
-        // ⑦ 動画データを表示
-        result.textContent = JSON.stringify(allData, null, 2);
-
-        // ⑧ 完了
-        status.textContent = "取得・統計計算完了：" + allData.length + "件";
-        console.log("統計情報:", stats);
-        console.log("統計対象件数:", stats["動画総数"]);
-        console.log("年ごとの平均再生数:", stats["average_views"]);
-        console.log("最終取得件数:", allData.length);
-        */
-    } catch (error) {
-        status.textContent = "エラー：" + error.message;
-        console.error(error);
-    } finally {
-        getButton.disabled = false;
-    } 
-}
-// ボタンクリックで実行
-getButton.addEventListener("click", getHTML);
-</script>
-</body>
-</html>
-/*const response = await fetch(SERVER_URL + "/api/scrape", {
+        const countResponse = await fetch(
+            SERVER_URL + "/api/count",
+            {
                 method: "POST",
+
                 headers: {
                     "Content-Type": "application/json"
                 },
+
                 body: JSON.stringify({
                     text: text,
                     radio: radioState
                 })
+            }
+        );
+
+        const countData = await countResponse.json();
+
+        if (!countResponse.ok) {
+            throw new Error(
+                countData.error || "検索件数の取得に失敗しました"
+            );
+        }
+
+        const totalcount = countData.totalcount;
+
+        totalCountElement.textContent =
+            "検索総件数：" + totalcount + "件";
+
+        console.log("検索総件数:", totalcount);
+
+
+        // =====================================
+        // ② ストリーミング通信開始
+        // =====================================
+
+        status.textContent = "データ取得を開始しています...";
+
+        const response = await fetch(
+            SERVER_URL + "/api/stream",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    text: text,
+                    offset: 0,
+                    radio: radioState
+                })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error(
+                "ストリーミングエラー: HTTP " + response.status
+            );
+        }
+
+        if (!response.body) {
+            throw new Error("ストリーミングを利用できません");
+        }
+
+
+        // =====================================
+        // ③ ストリーム受信準備
+        // =====================================
+
+        const reader = response.body.getReader();
+
+        const decoder = new TextDecoder();
+
+        let buffer = "";
+
+        let finalCount = 0;
+
+
+        // =====================================
+        // ④ データを繰り返し受信
+        // =====================================
+
+        while (true) {
+
+            const { value, done } = await reader.read();
+
+            if (done) break;
+
+
+            // バイト列を文字列に変換
+            buffer += decoder.decode(value, {
+                stream: true
             });
-        */
+
+
+            // 改行で分割
+            const lines = buffer.split("\n");
+
+            // 不完全な行を保存
+            buffer = lines.pop();
+
+
+            // =====================================
+            // ⑤ JSONを解析
+            // =====================================
+
+            for (const line of lines) {
+
+                if (!line.trim()) continue;
+
+                const data = JSON.parse(line);
+
+                console.log("受信データ:", data);
+
+                if (!data.success) {
+                    throw new Error(
+                        "Python側の取得処理に失敗しました"
+                    );
+                }
+
+                finalCount = data.count;
+
+
+                // 画面に反映
+                receivedCountElement.textContent =
+                    "現在までの累計取得件数：" +
+                    data.count + "件";
+
+                status.textContent = "データ取得中...";
+            }
+        }
+
+
+        // =====================================
+        // ⑥ 最後に残ったデータを処理
+        // =====================================
+
+        buffer += decoder.decode();
+
+        if (buffer.trim()) {
+
+            const data = JSON.parse(buffer);
+
+            if (!data.success) {
+                throw new Error(
+                    "Python側の取得処理に失敗しました"
+                );
+            }
+
+            finalCount = data.count;
+
+            receivedCountElement.textContent =
+                "現在までの累計取得件数：" +
+                data.count + "件";
+        }
+
+
+        // =====================================
+        // ⑦ 完了
+        // =====================================
+
+        status.textContent =
+            "取得完了！";
+
+        console.log("最終取得件数:", finalCount);
+
+    } catch (error) {
+
+        status.textContent =
+            "エラー：" + error.message;
+
+        console.error(error);
+
+    } finally {
+
+        getButton.disabled = false;
+
+    }
+}
+
+
+// =====================================
+// ⑧ ボタンクリックで実行
+// =====================================
+
+getButton.addEventListener("click", getHTML);
+
+</script>
+
+</body>
+</html>
