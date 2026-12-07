@@ -71,7 +71,7 @@ def count():
         response.raise_for_status()
 
         totalcount = response.json()["meta"]["totalCount"]
-
+        print(totalcount)
         return jsonify({
             "status": "success",
             "totalcount": totalcount
