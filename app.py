@@ -131,24 +131,55 @@ def analyze():
 //===========================================
 @app.route("/api/stream", methods=["POST"])
 def stream_data():
-    text = request_data["text"]
+    data = request.get_json(silent=True) or {}
+    text = data.get("text", "")
+    if not text:
+        return jsonify({
+            "count": 0,
+            "success": False
+        }), 400
     def generate():
         count = 0
-        # 例：1000件ずつ処理
-        for i in range(3):
-            # ここに実際のデータ取得処理を書く
-            count += limit
+        try:
+            while True:
+                # APIからデータを取得
+                result = get500data(
+                    text,
+                    offset,
+                    radio
+                )
+                # 読み込めたデータ件数
+                received = len(result)
+                # 累計件数を更新
+                count += received
+                print("取得offset:", offset)
+                print("今回の取得件数:", received)
+                print("累計取得件数:", count)
+                # JavaScriptに件数だけ送信
+                yield json.dumps({
+                    "count": count,
+                    "success": True
+                }) + "\n"
+                # 次の取得位置
+                offset += received
+                # データがなければ終了
+                if received == 0:
+                    break
+        except Exception:
+            traceback.print_exc()
             yield json.dumps({
                 "count": count,
-                "success": True
+                "success": False
             }) + "\n"
-        # 処理終了
-        yield json.dumps({"count": count,"success": True}) + "\n"
     return Response(
         generate(),
         content_type="application/x-ndjson; charset=utf-8",
-        headers={"Cache-Control": "no-cache"}
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no"
+        }
     )
+
 # サーバー動作確認
 @app.route("/")
 def home():
