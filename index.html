@@ -11,7 +11,7 @@
 
 <body>
 
-    <h1>ニコニコ統計サイト(仮)</h1>
+    <h1>ニコニコ統計サイト(仮22222222222)</h1>
     <h2>投稿者：火星人☆☆</h2>
     <h2>⚠️ニコニコ非公式です！⚠️</h2>
 
@@ -112,7 +112,6 @@ function showYearChart(averageViews) {
         }
     });
 }
-
 // データ取得処理
 async function getHTML() {
     const text = textInput.value.trim();
@@ -130,9 +129,7 @@ async function getHTML() {
         status.textContent = "検索件数を取得中...";
         const countResponse = await fetch(SERVER_URL + "/api/count", {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
+            headers: {"Content-Type": "application/json"},
             body: JSON.stringify({
                 text: text,
                 radio: radioState
@@ -142,9 +139,8 @@ async function getHTML() {
         if (!countResponse.ok) throw new Error("検索件数取得エラー: HTTP " + countResponse.status + " / " + (countData.error || "詳細不明"));
         const totalcount = countData.totalcount;
         console.log("検索総件数:", totalcount);
-
         // ② 動画データを取得
-        let offset = 0;
+        /* let offset = 0;
         while (offset < totalcount) {
             status.textContent = "動画データ取得中：" + offset + " / " + totalcount + "件";
             const response = await fetch(SERVER_URL + "/api/scrape", {
@@ -210,12 +206,13 @@ async function getHTML() {
         console.log("統計対象件数:", stats["動画総数"]);
         console.log("年ごとの平均再生数:", stats["average_views"]);
         console.log("最終取得件数:", allData.length);
+        */
     } catch (error) {
         status.textContent = "エラー：" + error.message;
         console.error(error);
     } finally {
         getButton.disabled = false;
-    }
+    } 
 }
 // ボタンクリックで実行
 getButton.addEventListener("click", getHTML);
