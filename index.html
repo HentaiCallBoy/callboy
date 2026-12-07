@@ -39,7 +39,7 @@
 
     <!-- 状態表示 -->
     <p id="status">待機中</p>
-
+    <p id="totalcount"></p>
     <!-- 統計情報 -->
     <h2>統計情報</h2>
     <div id="statistics"></div>
@@ -138,6 +138,7 @@ async function getHTML() {
         const countData = await countResponse.json();
         if (!countResponse.ok) throw new Error("検索件数取得エラー: HTTP " + countResponse.status + " / " + (countData.error || "詳細不明"));
         const totalcount = countData.totalcount;
+        status.textContent ="検索総件数：" + totalcount;
         console.log("検索総件数:", totalcount);
         // ② 動画データを取得
         /* let offset = 0;
