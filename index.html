@@ -38,13 +38,12 @@
 
     <!-- 状態表示 -->
     <h2>取得状況</h2>
-    <p id="status">待機中</p>
+<p id="status">待機中</p>
+<p id="totalCount"></p>
+<p id="receivedCount"></p>
 
-    <!-- 検索総件数 -->
-    <p id="totalCount"></p>
-
-    <!-- 累計取得件数 -->
-    <p id="receivedCount"></p>
+<h2>取得したデータ</h2>
+<pre id="videoList"></pre>
 
 
 <script>
@@ -58,6 +57,7 @@ const status = document.getElementById("status");
 
 const totalCountElement = document.getElementById("totalCount");
 const receivedCountElement = document.getElementById("receivedCount");
+const videoListElement = document.getElementById("videoList");
 
 // 全動画データを保存する変数
 let allData = [];
@@ -77,13 +77,11 @@ async function getHTML() {
 
     const radioState = radio ? radio.value === "true" : false;
 
-    // 検索文字の確認
     if (!text) {
         status.textContent = "検索文字を入力してください";
         return;
     }
 
-    // ボタンを無効化
     getButton.disabled = true;
 
     // 初期化
@@ -91,6 +89,7 @@ async function getHTML() {
 
     totalCountElement.textContent = "";
     receivedCountElement.textContent = "";
+    videoListElement.textContent = "";
 
     try {
 
@@ -127,8 +126,6 @@ async function getHTML() {
         totalCountElement.textContent =
             "検索総件数：" + totalcount + "件";
 
-        console.log("検索総件数:", totalcount);
-
 
         // ==================================
         // 2. ストリーミング開始
@@ -152,7 +149,6 @@ async function getHTML() {
         );
 
         if (!response.ok) {
-
             const errorText = await response.text();
 
             throw new Error(
@@ -169,18 +165,17 @@ async function getHTML() {
 
 
         // ==================================
-        // 3. ストリーミング受信の準備
+        // 3. ストリーミング受信準備
         // ==================================
 
         const reader = response.body.getReader();
-
         const decoder = new TextDecoder();
 
         let buffer = "";
 
 
         // ==================================
-        // 4. データを順番に受信
+        // 4. データ受信
         // ==================================
 
         while (true) {
@@ -191,19 +186,16 @@ async function getHTML() {
                 break;
             }
 
-            // バイト列を文字列に変換
             buffer += decoder.decode(
                 value,
                 { stream: true }
             );
 
-            // 改行でJSONを分割
             const lines = buffer.split("\n");
 
-            // 最後の不完全な行は保存
+            // 不完全なJSONを保存
             buffer = lines.pop();
 
-            // 完全なJSONを処理
             for (const line of lines) {
 
                 if (!line.trim()) {
@@ -221,13 +213,12 @@ async function getHTML() {
 
                     allData = result.data;
 
-                    console.log(
-                        "動画データ受信:",
-                        allData.length
-                    );
+                    // listそのものをサイトに表示
+                    videoListElement.textContent =
+                        JSON.stringify(allData, null, 2);
 
-                    status.textContent =
-                        "動画データの受信が完了しました";
+                    console.log("動画データ:", allData);
+                    console.log("取得件数:", allData.length);
 
                 }
 
@@ -251,11 +242,6 @@ async function getHTML() {
 
                     status.textContent = "データ取得中...";
 
-                    console.log(
-                        "現在の取得件数:",
-                        result.count
-                    );
-
                 }
 
             }
@@ -276,6 +262,9 @@ async function getHTML() {
             if ("data" in result) {
 
                 allData = result.data;
+
+                videoListElement.textContent =
+                    JSON.stringify(allData, null, 2);
 
             } else {
 
@@ -302,7 +291,6 @@ async function getHTML() {
         status.textContent = "取得完了！";
 
         console.log("最終取得件数:", allData.length);
-        console.log("全動画データ:", allData);
 
 
     } catch (error) {
@@ -313,7 +301,6 @@ async function getHTML() {
 
     } finally {
 
-        // ボタンを再び有効化
         getButton.disabled = false;
 
     }
@@ -322,11 +309,10 @@ async function getHTML() {
 
 
 // ==========================================
-// ボタンにイベントを登録
+// ボタンにイベント登録
 // ==========================================
 
 getButton.addEventListener("click", getHTML);
-
 </script>
 
 </body>
