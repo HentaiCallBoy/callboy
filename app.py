@@ -128,7 +128,8 @@ def analyze():
     except Exception as e:
         traceback.print_exc()
         return jsonify({"status": "error","error": str(e)}), 500
-//===========================================
+# ===================================
+#====================================
 @app.route("/api/stream", methods=["POST"])
 def stream_data():
     data = request.get_json(silent=True) or {}
