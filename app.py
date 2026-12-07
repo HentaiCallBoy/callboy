@@ -100,7 +100,7 @@ def count():
 
 
 # ==========================================
-# データを取得（従来の方式）
+# データ取得（従来の方式）
 # ==========================================
 
 @app.route("/api/scrape", methods=["POST"])
@@ -154,7 +154,7 @@ def scrape():
 
 
 # ==========================================
-# 統計データを計算
+# 統計分析
 # ==========================================
 
 @app.route("/api/analyze", methods=["POST"])
@@ -189,7 +189,7 @@ def analyze():
 
 
 # ==========================================
-# ストリーミングでデータ取得状況を送信
+# ストリーミングでデータ取得
 # ==========================================
 
 @app.route("/api/stream", methods=["POST"])
@@ -229,10 +229,13 @@ def stream_data():
         count = 0
         current_offset = offset
 
+        # 全動画データを保存するリスト
+        savedata = []
+
         try:
             while True:
 
-                # APIからデータを取得
+                # APIから動画データを取得
                 result = get500data(
                     text,
                     current_offset,
@@ -249,7 +252,10 @@ def stream_data():
                 print("今回の取得件数:", received)
                 print("累計取得件数:", count)
 
-                # JavaScriptに件数と成功状態だけ送信
+                # 動画データを保存
+                savedata.extend(result)
+
+                # JavaScriptに進捗を送信
                 yield json.dumps({
                     "count": count,
                     "success": True
@@ -257,6 +263,15 @@ def stream_data():
 
                 # 取得件数が0なら終了
                 if received == 0:
+
+                    print("全データ取得完了")
+                    print("最終取得件数:", len(savedata))
+
+                    # 全動画データをHTMLに送信
+                    yield json.dumps({
+                        "data": savedata
+                    }, ensure_ascii=False) + "\n"
+
                     break
 
                 # 次の取得位置
