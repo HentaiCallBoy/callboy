@@ -384,9 +384,9 @@ def get500data(text, offset, radio):
     if old_data is None:
         old_data = []
 
-    print("取得offset:", current_offset, flush=True)
-    print("今回の取得件数:", received, flush=True)
-    print("累計取得件数:", count, flush=True)
+    print("検索文字:", text, flush=True)
+    print("取得offset:", offset, flush=True)
+    print("取得リクエスト数:", len(results), flush=True)
 
     # ② 要求された範囲のデータが不足している場合
     target_end = offset + BATCH_SIZE
