@@ -99,7 +99,6 @@ def save_data(text, data, offset, old_data, sha):
     ensure_ascii=False,
     indent=4
 )
-)
 
     encoded = base64.b64encode(
         content.encode("utf-8")
