@@ -1,4 +1,3 @@
-
 def basic_statistics(data):
 
     # データが空の場合
