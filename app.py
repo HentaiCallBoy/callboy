@@ -175,25 +175,35 @@ def scrape():
 
 @app.route("/api/analyze", methods=["POST"])
 def analyze():
+
     try:
-        request_data = request.get_json(silent=True) or {}
 
-        listdata = request_data.get("data", [])
+        data = request.get_json(silent=True) or {}
 
-        if not listdata:
+        text = data.get("text", "")
+
+        if not text:
             return jsonify({
                 "status": "error",
-                "error": "データがありません"
+                "error": "検索文字が入力されていません"
             }), 400
 
-        statistics = basic_statistics(listdata)
+        # GitHubから既存データを読み込む
+        savedata, sha = load_data(text)
+
+        if savedata is None:
+            savedata = []
+
+        # Pythonで統計計算
+        result = basic_statistics(savedata)
 
         return jsonify({
             "status": "success",
-            "statistics": statistics
+            "statistics": result
         })
 
     except Exception as e:
+
         traceback.print_exc()
 
         return jsonify({
