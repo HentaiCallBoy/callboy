@@ -26,87 +26,126 @@ BATCH_SIZE = 2500
 API_LIMIT = 100
 MAX_WORKERS = 25
 
+
 # GitHub APIヘッダー
 def github_headers():
     if not all([GITHUB_OWNER, GITHUB_REPO, GITHUB_TOKEN]):
         raise Exception("GitHub環境変数が設定されていません")
+
     return {
         "Authorization": f"Bearer {GITHUB_TOKEN}",
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28"
     }
 
+
 # ファイルURL
 def get_github_url(text):
     filename = quote(f"{text}.json", safe="")
     return f"{GITHUB_API}/{filename}"
 
+
 # GitHubからJSONを読み込む
 def load_data(text):
     url = get_github_url(text)
+
     response = requests.get(
         url,
         headers=github_headers(),
         params={"ref": GITHUB_BRANCH},
         timeout=30
     )
+
     if response.status_code == 404:
         return None, None
+
     response.raise_for_status()
+
     result = response.json()
     sha = result["sha"]
+
     encoded_content = result.get("content", "")
+
     if encoded_content.strip():
-        content = base64.b64decode(encoded_content).decode("utf-8")
+        content = base64.b64decode(
+            encoded_content
+        ).decode("utf-8")
+
     else:
         download_url = result.get("download_url")
+
         if not download_url:
-            raise Exception(f"GitHubのJSON内容が空です: {text}.json")
+            raise Exception(
+                f"GitHubのJSON内容が空です: {text}.json"
+            )
+
         raw_response = requests.get(
             download_url,
             headers=github_headers(),
             timeout=60
         )
+
         raw_response.raise_for_status()
         content = raw_response.text
+
     if not content.strip():
         return [], sha
+
     try:
         data = json.loads(content)
+
         if not isinstance(data, list):
-            raise Exception("JSONの形式がリストではありません")
+            raise Exception(
+                "JSONの形式がリストではありません"
+            )
+
         return data, sha
+
     except json.JSONDecodeError as e:
         raise Exception(
-            f"JSONの解析に失敗しました: {text}.json 詳細: {e}"
+            f"JSONの解析に失敗しました: "
+            f"{text}.json 詳細: {e}"
         )
 
+
 # GitHubにJSONを保存する
-# GitHubにJSONを保存する
+# updated_dataには保存する全データを渡す
+def save_data(text, updated_data, sha):
 
-def save_data(text, data, offset, old_data, sha):
-    if offset > len(old_data):
-        raise Exception(
-            f"保存位置が不正です: offset={offset}, "
-            f"保存済み={len(old_data)}"
-        )
+    # ① 全データをJSONに変換
+    print("JSON変換開始", flush=True)
 
-    # ① 既存データをコピーして指定位置に保存
-    updated_data = old_data.copy()
-    updated_data[offset:offset + len(data)] = data
+    start_time = time.time()
 
-    # ② JSONに変換
     content = json.dumps(
-    updated_data,
-    ensure_ascii=False,
-    separators=(",", ":")
-)
+        updated_data,
+        ensure_ascii=False,
+        indent=4
+    )
 
-    # ③ Base64に変換
+    print(
+        "JSON変換完了:",
+        round(time.time() - start_time, 2),
+        "秒",
+        flush=True
+    )
+
+    # ② Base64に変換
+    print("Base64変換開始", flush=True)
+
     encoded = base64.b64encode(
         content.encode("utf-8")
     ).decode("utf-8")
 
+    print("Base64変換完了", flush=True)
+    print(
+        "保存データサイズ:",
+        len(encoded),
+        "bytes",
+        flush=True
+    )
+
+    # ③ GitHubへの送信データを作成
     payload = {
         "message": f"Update {text}.json",
         "content": encoded,
@@ -119,7 +158,8 @@ def save_data(text, data, offset, old_data, sha):
     # ④ GitHubに保存
     print("GitHub保存開始:", text, flush=True)
     print("保存件数:", len(updated_data), flush=True)
-    print("保存データサイズ:", len(encoded), "bytes", flush=True)
+
+    start_time = time.time()
 
     response = requests.put(
         get_github_url(text),
@@ -128,7 +168,13 @@ def save_data(text, data, offset, old_data, sha):
         timeout=(15, 120)
     )
 
-    # ⑤ GitHubの応答を確認
+    print(
+        "GitHub応答時間:",
+        round(time.time() - start_time, 2),
+        "秒",
+        flush=True
+    )
+
     print(
         "GitHub応答ステータス:",
         response.status_code,
@@ -148,13 +194,15 @@ def save_data(text, data, offset, old_data, sha):
 
     response.raise_for_status()
 
-    # ⑥ 保存後の新しいSHAを取得
+    # ⑤ 保存後の新しいSHAを取得
     new_sha = response.json()["content"]["sha"]
+
     print("GitHub保存完了:", text, flush=True)
     print("保存件数:", len(updated_data), flush=True)
-    print("保存offset:", offset, flush=True)
     print("新しいSHA:", new_sha, flush=True)
+
     return updated_data, new_sha
+
 
 # JSONファイル一覧
 def get_json_files():
@@ -196,6 +244,7 @@ def get_json_files():
 
     return files
 
+
 # JSONファイル削除
 def delete_json(delete=False):
     files = get_json_files()
@@ -203,12 +252,16 @@ def delete_json(delete=False):
     if not delete:
         for filename in files:
             print(filename)
+
         return files
 
     deleted_count = 0
 
     for filename in files:
-        url = f"{GITHUB_API}/{quote(filename, safe='')}"
+        url = (
+            f"{GITHUB_API}/"
+            f"{quote(filename, safe='')}"
+        )
 
         response = requests.get(
             url,
@@ -235,11 +288,17 @@ def delete_json(delete=False):
         )
 
         response.raise_for_status()
-        deleted_count += 1
-        print("削除完了:", filename)
 
-    print(f"{deleted_count}個のJSONファイルを削除しました")
+        deleted_count += 1
+        print("削除完了:", filename, flush=True)
+
+    print(
+        f"{deleted_count}個のJSONファイルを削除しました",
+        flush=True
+    )
+
     return deleted_count
+
 
 # データ整形
 def format_data(listdata):
@@ -259,6 +318,7 @@ def format_data(listdata):
 
         if isinstance(tags, list):
             tags = " ".join(tags)
+
         elif not isinstance(tags, str):
             tags = ""
 
@@ -277,6 +337,7 @@ def format_data(listdata):
         ])
 
     return result
+
 
 # APIから100件取得
 def getdata100(apisetting):
@@ -303,13 +364,15 @@ def getdata100(apisetting):
                 print(
                     f"HTTP {response.status_code} "
                     f"offset:{apisetting['_offset']} "
-                    f"待機:{wait_time}秒"
+                    f"待機:{wait_time}秒",
+                    flush=True
                 )
 
                 time.sleep(wait_time)
                 continue
 
             response.raise_for_status()
+
             result = response.json()
 
             return result.get("data", [])
@@ -318,19 +381,23 @@ def getdata100(apisetting):
             requests.exceptions.Timeout,
             requests.exceptions.ConnectionError
         ) as e:
+
             wait_time = 2 * (2 ** attempt)
 
             print(
                 f"通信エラー offset:{apisetting['_offset']} "
                 f"待機:{wait_time}秒 "
-                f"詳細:{e}"
+                f"詳細:{e}",
+                flush=True
             )
 
             time.sleep(wait_time)
 
     raise Exception(
-        f"API取得に失敗しました: offset={apisetting['_offset']}"
+        f"API取得に失敗しました: "
+        f"offset={apisetting['_offset']}"
     )
+
 
 # APIを並列取得
 def getdata(params, start_offset, request_count=25):
@@ -338,19 +405,36 @@ def getdata(params, start_offset, request_count=25):
 
     for i in range(request_count):
         apisetting = params.copy()
-        apisetting["_offset"] = start_offset + i * API_LIMIT
+
+        apisetting["_offset"] = (
+            start_offset + i * API_LIMIT
+        )
+
         apisettings.append(apisetting)
 
-    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
+    with ThreadPoolExecutor(
+        max_workers=MAX_WORKERS
+    ) as executor:
+
         results = list(
             executor.map(getdata100, apisettings)
         )
 
     return results
 
+
 # APIから最大2500件取得
-def get_api_batch(text, offset, radio, request_count=25):
-    sort = "-viewCounter" if radio else "-commentCounter"
+def get_api_batch(
+    text,
+    offset,
+    radio,
+    request_count=25
+):
+    sort = (
+        "-viewCounter"
+        if radio
+        else "-commentCounter"
+    )
 
     params = {
         "q": text,
@@ -386,11 +470,11 @@ def get_api_batch(text, offset, radio, request_count=25):
 
     return format_data(listdata)
 
-# APIから最大2500件取得してGitHubに保存
-# APIから最大2500件取得してGitHubに保存
 
-# APIから最大2500件取得してGitHubに保存
+# APIから最大2500件取得して保存
+# 取得した全データをまとめて最後に1回だけ保存する
 def get500data(text, offset, radio):
+
     if offset < 0:
         raise ValueError("offsetが不正です")
 
@@ -404,10 +488,12 @@ def get500data(text, offset, radio):
     print("要求offset:", offset, flush=True)
     print("保存済み件数:", len(old_data), flush=True)
 
-    # ② 要求された範囲のデータが不足している場合
     target_end = offset + BATCH_SIZE
+    changed = False
 
+    # ② 要求範囲のデータが不足している間だけ取得
     while len(old_data) < target_end:
+
         current_offset = len(old_data)
         remaining = target_end - current_offset
 
@@ -416,9 +502,23 @@ def get500data(text, offset, radio):
             (remaining + API_LIMIT - 1) // API_LIMIT
         )
 
-        print("ニコニコAPIから取得:", text, flush=True)
-        print("取得offset:", current_offset, flush=True)
-        print("取得リクエスト数:", request_count, flush=True)
+        print(
+            "ニコニコAPIから取得:",
+            text,
+            flush=True
+        )
+
+        print(
+            "取得offset:",
+            current_offset,
+            flush=True
+        )
+
+        print(
+            "取得リクエスト数:",
+            request_count,
+            flush=True
+        )
 
         listdataed = get_api_batch(
             text,
@@ -427,29 +527,46 @@ def get500data(text, offset, radio):
             request_count
         )
 
-        print("今回のAPI取得件数:", len(listdataed), flush=True)
+        print(
+            "今回のAPI取得件数:",
+            len(listdataed),
+            flush=True
+        )
 
         if not listdataed:
-            print("APIからデータが返されませんでした", flush=True)
+            print(
+                "APIからデータが返されませんでした",
+                flush=True
+            )
             break
 
         listdataed = listdataed[:remaining]
 
-        # ③ 読み込み済みのデータとSHAを使って保存
+        # ③ Pythonのリストに追加
+        old_data.extend(listdataed)
+        changed = True
+
+        print(
+            "現在の取得件数:",
+            len(old_data),
+            flush=True
+        )
+
+    # ④ 取得完了後にGitHubへ1回だけ保存
+    if changed:
         old_data, sha = save_data(
             text,
-            listdataed,
-            current_offset,
             old_data,
             sha
         )
 
-        print("現在の保存件数:", len(old_data), flush=True)
-
-    # ④ 要求された範囲を返す
+    # ⑤ 要求された範囲を返す
     result = old_data[offset:target_end]
 
-    print("返却件数:", len(result), flush=True)
+    print(
+        "返却件数:",
+        len(result),
+        flush=True
+    )
 
     return result
-
