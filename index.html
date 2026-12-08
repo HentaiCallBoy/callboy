@@ -24,7 +24,7 @@
             type="radio"
             name="option"
             value="true">
-        再生数順
+        押してもなんもないよ
     </label>
     <!-- 取得ボタン -->
     <button id="getButton">
@@ -61,10 +61,7 @@ const videoListElement = document.getElementById("videoList");
 let allData = [];
 async function getHTML() {
     const text = textInput.value.trim();
-    const radio = document.querySelector(
-        'input[name="option"]:checked'
-    );
-    const radioState = radio ? radio.value === "true" : false;
+    const radioState = false;
     if (!text) {
         status.textContent = "検索文字を入力してください";
         return;
