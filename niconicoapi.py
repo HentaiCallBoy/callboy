@@ -358,7 +358,7 @@ def getdata100(apisetting):
                 wait_time = (
                     int(retry_after)
                     if retry_after and retry_after.isdigit()
-                    else 2 * (2 ** attempt)
+                    else 4 * (2 ** attempt)
                 )
 
                 print(
@@ -382,7 +382,7 @@ def getdata100(apisetting):
             requests.exceptions.ConnectionError
         ) as e:
 
-            wait_time = 2 * (2 ** attempt)
+            wait_time = 4 * (2 ** attempt)
 
             print(
                 f"通信エラー offset:{apisetting['_offset']} "
