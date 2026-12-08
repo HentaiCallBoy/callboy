@@ -42,7 +42,7 @@ BATCH_SIZE = 2500
 API_LIMIT = 100
 
 # 同時アクセス数を抑制
-MAX_WORKERS = 5
+MAX_WORKERS = 25
 
 # APIのoffset上限
 MAX_OFFSET = 100000
