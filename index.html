@@ -260,7 +260,7 @@ function showStatistics(stats) {
     `;
 showYearChart(stats["average_views"]);
 showYearCountChart(stats["yearly_count"]);
-showYearlyViewsCountChart(stats["yearly_views_count"]);
+showYearlyViewsCountChart(stats["yearly_views_count"], text);
 }
 function showYearChart(averageViews) {
     const ctx = document.getElementById("yearChart");
@@ -320,7 +320,7 @@ function showYearCountChart(yearlyCount) {
     });
 }
 let yearViewsCountChartInstance = null;
-function showYearlyViewsCountChart(yearlyViewsCount) {
+function showYearlyViewsCountChart(yearlyViewsCount, text) {
     const ctx = document.getElementById("yearViewsCountChart");
     if (yearViewsCountChartInstance) {
         yearViewsCountChartInstance.destroy();
