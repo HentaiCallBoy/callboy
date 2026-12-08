@@ -374,6 +374,8 @@ def get_api_batch(text, offset, radio, request_count=25):
 
 # APIから最大2500件取得してGitHubに保存
 # APIから最大2500件取得してGitHubに保存
+
+# APIから最大2500件取得してGitHubに保存
 def get500data(text, offset, radio):
     if offset < 0:
         raise ValueError("offsetが不正です")
@@ -385,8 +387,8 @@ def get500data(text, offset, radio):
         old_data = []
 
     print("検索文字:", text, flush=True)
-    print("取得offset:", offset, flush=True)
-    print("取得リクエスト数:", len(results), flush=True)
+    print("要求offset:", offset, flush=True)
+    print("保存済み件数:", len(old_data), flush=True)
 
     # ② 要求された範囲のデータが不足している場合
     target_end = offset + BATCH_SIZE
@@ -400,9 +402,9 @@ def get500data(text, offset, radio):
             (remaining + API_LIMIT - 1) // API_LIMIT
         )
 
-        print("ニコニコAPIから取得:", text)
-        print("取得offset:", current_offset)
-        print("取得リクエスト数:", request_count)
+        print("ニコニコAPIから取得:", text, flush=True)
+        print("取得offset:", current_offset, flush=True)
+        print("取得リクエスト数:", request_count, flush=True)
 
         listdataed = get_api_batch(
             text,
@@ -411,8 +413,10 @@ def get500data(text, offset, radio):
             request_count
         )
 
+        print("今回のAPI取得件数:", len(listdataed), flush=True)
+
         if not listdataed:
-            print("APIからデータが返されませんでした")
+            print("APIからデータが返されませんでした", flush=True)
             break
 
         listdataed = listdataed[:remaining]
@@ -426,11 +430,12 @@ def get500data(text, offset, radio):
             sha
         )
 
-        print("現在の保存件数:", len(old_data))
+        print("現在の保存件数:", len(old_data), flush=True)
 
     # ④ 要求された範囲を返す
     result = old_data[offset:target_end]
 
-    print("返却件数:", len(result))
+    print("返却件数:", len(result), flush=True)
 
     return result
+
