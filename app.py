@@ -8,22 +8,30 @@ from analysis import basic_statistics
 import requests
 import traceback
 import json
-
+# 1.Python / Flask
+# 2./api/count を実行、リクエストから text と radio を取得
+# 4.getparams() でAPI検索条件を作成
+#       ↓
+# 5._limit を 1 に設定
+#       ↓
+# 6.ニコニコ動画APIにリクエスト
+#       ↓
+# ニコニコ動画API
+#       ↓
+# 検索結果の総件数を取得
+#       ↓
+# Flaskに検索総件数を返す
+#       ↓
+# FlaskからJSONを返す
+#       ↓
+# { status, totalcount }
 
 app = Flask(__name__)
 CORS(app)
 
 TARGET_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search"
-
-
-# ==========================================
-# APIパラメータを作成
-# ==========================================
-
 def getparams(text, radio):
-
     sort = "-viewCounter" if radio else "-commentCounter"
-
     return {
         "q": text,
         "targets": "tags",
@@ -44,17 +52,13 @@ def getparams(text, radio):
         "_limit": 100,
         "_context": "apiguide"
     }
-
-
-# ==========================================
 # 検索結果の総件数を取得、完成したから指定の範囲のコードは絶対にいじらないこと
 # ここから範囲内
 @app.route("/api/count", methods=["POST"])
+# 2./api/count を実行
 def count():
-
     try:
         print("count")
-
         data = request.get_json(silent=True) or {}
 
         text = data.get("text", "")
