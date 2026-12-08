@@ -33,9 +33,255 @@
 <p id="receivedCount"></p>
 <h2>取得したデータ</h2>
 <pre id="videoList"></pre>
+# 検索ボタンをクリック
+# 1.JavaScriptの getHTML() を実行
+# 2.検索文字列を取得
+# 3.検索文字列の前後の空白を削除
+# 4.検索文字列が空でないか確認
+# 5.検索ボタンを無効化、status に「検索件数を取得中...」を表示
+# 6.JavaScript
+# 7.fetch(SERVER_URL + "/api/count")、JSON形式で以下を送信{ text, radio }
+
+    # FlaskからJSONを返す
+#       ↓
+# { status, totalcount }
+#       ↓
+# JavaScriptで response.json() を実行
+#       ↓
+# response.ok を確認
+#       ↓
+# totalcount を取得
+#       ↓
+# HTMLの totalCount に総件数を表示
+#
+# ------------------------------------------------------------
+# 【5. 動画データのストリーミング取得を開始】
+#
+# JavaScript
+#       ↓
+# status に「動画データを取得中...」を表示
+#       ↓
+# fetch(SERVER_URL + "/api/stream")
+#       ↓
+# POSTリクエストを送信
+#       ↓
+# JSON形式で以下を送信
+#       ↓
+# { text, offset: 0, radio }
+#       ↓
+# Python / Flask
+#       ↓
+# /api/stream を実行
+#       ↓
+# リクエストから text・offset・radio を取得
+#       ↓
+# 入力値を確認
+#       ↓
+# generate() を実行
+#       ↓
+# count = 0
+# current_offset = offset
+# savedata = []
+#
+# ------------------------------------------------------------
+# 【6. Python側で動画データを繰り返し取得】
+#
+# while True
+#       ↓
+# get500data(text, current_offset, radio)
+#       ↓
+# ニコニコ動画APIにリクエスト
+#       ↓
+# 指定したoffsetから動画データを取得
+#       ↓
+# APIから動画データを受信
+#       ↓
+# result に取得データを格納
+#       ↓
+# received = len(result)
+#       ↓
+# count += received
+#       ↓
+# savedata.extend(result)
+#       ↓
+# 取得件数を表示
+#       ↓
+# JSON形式で進捗情報を作成
+#       ↓
+# { count, success: true }
+#       ↓
+# yield でJavaScriptへ送信
+#       ↓
+# received == 0 か確認
+#       ↓
+#       ├─ Yes
+#       │    ↓
+#       │  全データ取得完了
+#       │    ↓
+#       │  savedata をJSON形式にする
+#       │    ↓
+#       │  { data: savedata }
+#       │    ↓
+#       │  yield でJavaScriptへ送信
+#       │    ↓
+#       │  break
+#       │
+#       └─ No
+#            ↓
+#          current_offset += received
+#            ↓
+#          while の先頭に戻る
+#
+# ------------------------------------------------------------
+# 【7. FlaskからJavaScriptへデータを送信】
+#
+# generate() の yield
+#       ↓
+# Response がデータを送信
+#       ↓
+# application/x-ndjson 形式で送信
+#       ↓
+# JSONデータを1行ずつ送信
+#       ↓
+# JavaScript側で受信
+#
+# ------------------------------------------------------------
+# 【8. JavaScript側でストリーミングデータを受信】
+#
+# fetch() のレスポンスを受け取る
+#       ↓
+# response.ok を確認
+#       ↓
+# response.body.getReader() を実行
+#       ↓
+# TextDecoder を用意
+#       ↓
+# buffer = "" を用意
+#       ↓
+# reader.read() を実行
+#       ↓
+# データを受信
+#       ↓
+# TextDecoder.decode(value, { stream: true })
+#       ↓
+# 受信した文字列を buffer に追加
+#       ↓
+# buffer を改行 "\n" で分割
+#       ↓
+# 完全なJSONの行を取り出す
+#       ↓
+# JSON.parse() でJSONに変換
+#       ↓
+# "data" が含まれているか確認
+#       ↓
+#       ├─ Yes
+#       │    ↓
+#       │  動画データを受信
+#       │    ↓
+#       │  allData = result.data
+#       │    ↓
+#       │  videoList にデータを表示
+#       │
+#       └─ No
+#            ↓
+#          進捗情報を受信
+#            ↓
+#          count を取得
+#            ↓
+#          success を確認
+#            ↓
+#          success == false ならエラー処理
+#            ↓
+#          receivedCount に取得件数を表示
+#
+# ------------------------------------------------------------
+# 【9. ストリーミング受信の繰り返し】
+#
+# reader.read()
+#       ↓
+# データを受信
+#       ↓
+# done == true か確認
+#       ↓
+#       ├─ No
+#       │    ↓
+#       │  次のデータを受信
+#       │    ↓
+#       │  【8】の処理を繰り返す
+#       │
+#       └─ Yes
+#            ↓
+#          ストリーミング受信終了
+#            ↓
+#          TextDecoder の残りデータを処理
+#            ↓
+#          buffer に残ったデータを確認
+#            ↓
+#          最後のJSONデータがあれば処理
+#
+# ------------------------------------------------------------
+# 【10. データ取得完了】
+#
+# JavaScript
+#       ↓
+# allData に全動画データが保存されている
+#       ↓
+# videoList に配列全体を表示
+#       ↓
+# status に「取得完了！」を表示
+#       ↓
+# 検索ボタンを有効化
+#       ↓
+# ユーザーが次の操作をできる状態になる
+#
+# ------------------------------------------------------------
+# 【11. エラー処理】
+#
+# エラーが発生
+#       ↓
+#       ├─ Python側のエラー
+#       │    ↓
+#       │  traceback.print_exc()
+#       │    ↓
+#       │  success: false を送信
+#       │    ↓
+#       │  JavaScriptでエラーを検出
+#       │
+#       └─ JavaScript側のエラー
+#            ↓
+#          catch でエラーを受け取る
+#            ↓
+#          status にエラー内容を表示
+#       ↓
+# finally を実行
+#       ↓
+# 検索ボタンを有効化
+#
+# ============================================================
+# 【12. 現在のデータの流れ】
+#
+# ユーザー
+#       ↓
+# HTML
+#       ↓
+# JavaScript
+#       ↓
+# Flask
+#       ↓
+# ニコニコ動画API
+#       ↓
+# Flask
+#       ↓
+# JavaScript
+#       ↓
+# allData
+#       ↓
+# HTMLに表示
+#
+# ============================================================
 <script>
 const SERVER_URL = "https://callboy.onrender.com";
-// HTML要素
+//2.検索文字列を取得
 const textInput = document.getElementById("myText");
 const getButton = document.getElementById("getButton");
 const status = document.getElementById("status");
@@ -49,26 +295,27 @@ let allData = [];
 // データ取得
 // ==========================================
 async function getHTML() {
+    //3.検索文字列の前後の空白を削除
     const text = textInput.value.trim();
     const radio = document.querySelector(
         'input[name="option"]:checked'
     );
     const radioState = radio ? radio.value === "true" : false;
+    //4.検索文字列が空でないか確認
     if (!text) {
         status.textContent = "検索文字を入力してください";
         return;
     }
+    //5.検索ボタンを無効化
     getButton.disabled = true;
-    // 初期化
     allData = [];
     totalCountElement.textContent = "";
     receivedCountElement.textContent = "";
     videoListElement.textContent = "";
     try {
-        // ==================================
-        // 1. 検索総件数を取得
-        // =================================
+        //status に「検索件数を取得中...」を表示
         status.textContent = "検索件数を取得中...";
+        //7.fetch(SERVER_URL + "/api/count")、JSON形式で以下を送信{ text, radio }
         const countResponse = await fetch(
             SERVER_URL + "/api/count",
             {
@@ -255,12 +502,7 @@ async function getHTML() {
     }
 
 }
-
-
-// ==========================================
-// ボタンにイベント登録
-// ==========================================
-
+//1.JavaScriptの getHTML() を実行
 getButton.addEventListener("click", getHTML);
 </script>
 
