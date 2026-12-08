@@ -83,6 +83,7 @@ def load_data(text):
 
 # GitHubにJSONを保存する
 # GitHubにJSONを保存する
+
 def save_data(text, data, offset, old_data, sha):
     if offset > len(old_data):
         raise Exception(
@@ -90,16 +91,18 @@ def save_data(text, data, offset, old_data, sha):
             f"保存済み={len(old_data)}"
         )
 
-    # 既存データをコピーして指定位置に保存
+    # ① 既存データをコピーして指定位置に保存
     updated_data = old_data.copy()
     updated_data[offset:offset + len(data)] = data
 
+    # ② JSONに変換
     content = json.dumps(
-    updated_data,
-    ensure_ascii=False,
-    indent=4
-)
+        updated_data,
+        ensure_ascii=False,
+        indent=4
+    )
 
+    # ③ Base64に変換
     encoded = base64.b64encode(
         content.encode("utf-8")
     ).decode("utf-8")
@@ -113,11 +116,23 @@ def save_data(text, data, offset, old_data, sha):
     if sha:
         payload["sha"] = sha
 
+    # ④ GitHubに保存
+    print("GitHub保存開始:", text, flush=True)
+    print("保存件数:", len(updated_data), flush=True)
+    print("保存データサイズ:", len(encoded), "bytes", flush=True)
+
     response = requests.put(
         get_github_url(text),
         headers=github_headers(),
         json=payload,
-        timeout=60
+        timeout=(15, 120)
+    )
+
+    # ⑤ GitHubの応答を確認
+    print(
+        "GitHub応答ステータス:",
+        response.status_code,
+        flush=True
     )
 
     if response.status_code == 409:
@@ -133,13 +148,12 @@ def save_data(text, data, offset, old_data, sha):
 
     response.raise_for_status()
 
-    # 保存後の新しいSHAを取得
+    # ⑥ 保存後の新しいSHAを取得
     new_sha = response.json()["content"]["sha"]
-
-    print("GitHub保存完了:", text)
-    print("保存件数:", len(updated_data))
-    print("保存offset:", offset)
-
+    print("GitHub保存完了:", text, flush=True)
+    print("保存件数:", len(updated_data), flush=True)
+    print("保存offset:", offset, flush=True)
+    print("新しいSHA:", new_sha, flush=True)
     return updated_data, new_sha
 
 # JSONファイル一覧
