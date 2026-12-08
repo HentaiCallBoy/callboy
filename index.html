@@ -603,8 +603,11 @@ function showStatistics(stats) {
 
     `;
 
-    // 年ごとの平均再生数グラフ
-    showYearChart(stats["average_views"]);
+    // 年ごとの平均再生数
+showYearChart(stats["average_views"]);
+
+// 年ごとの投稿数
+showYearCountChart(stats["yearly_count"]);
 }
 
 
@@ -653,7 +656,59 @@ function showYearChart(averageViews) {
     });
 
 }
+// ==========================================
+// 年ごとの投稿数グラフ
+// ==========================================
 
+let yearCountChartInstance = null;
+
+function showYearCountChart(yearlyCount) {
+
+    const ctx = document.getElementById("yearCountChart");
+
+    // 以前のグラフを削除
+    if (yearCountChartInstance) {
+        yearCountChartInstance.destroy();
+    }
+
+    // 年と投稿数を取得
+    const years = Object.keys(yearlyCount);
+    const counts = Object.values(yearlyCount);
+
+    // グラフを作成
+    yearCountChartInstance = new Chart(ctx, {
+
+        type: "bar",
+
+        data: {
+
+            labels: years,
+
+            datasets: [{
+                label: "投稿数",
+                data: counts
+            }]
+
+        },
+
+        options: {
+
+            responsive: true,
+
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    }
+                }
+            }
+
+        }
+
+    });
+
+}
 //1.JavaScriptの getHTML() を実行
 getButton.addEventListener("click", getHTML);
 </script>
