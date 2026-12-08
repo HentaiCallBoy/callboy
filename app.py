@@ -220,6 +220,11 @@ def analyze():
 # GitHub保存：全取得完了後に1回
 # ==================================================
 
+# API取得：年ごとに分割、2500件を目安に取得
+# GitHub読み込み：最初に1回
+# GitHub保存：全年度の取得完了後に1回
+# ==================================================
+
 @app.route("/api/stream", methods=["POST"])
 def stream_data():
 
@@ -284,165 +289,224 @@ def stream_data():
             if old_data is None:
                 old_data = []
 
-            savedata = old_data.copy()
+            # 年ごとに取得し直すため、既存データは
+            # 取得結果に混ぜず、新しいデータを作り直す
+            savedata = []
 
             print(
-                "保存済み件数:",
+                "既存データ件数:",
+                len(old_data),
+                flush=True
+            )
+
+            # 初期進捗
+            yield json.dumps({
+                "count": 0,
+                "success": True,
+                "message": "取得準備完了"
+            }, ensure_ascii=False) + "\n"
+
+            # --------------------------------------
+            # ④ 取得する年を決める
+            # --------------------------------------
+
+            from datetime import datetime
+
+            start_year = 2007
+            end_year = datetime.now().year
+
+            years = range(
+                start_year,
+                end_year + 1
+            )
+
+            # --------------------------------------
+            # ⑤ 年ごとに取得する
+            # --------------------------------------
+
+            for year in years:
+
+                print(
+                    "================================",
+                    flush=True
+                )
+
+                print(
+                    "投稿年:",
+                    year,
+                    flush=True
+                )
+
+                print(
+                    "年別取得開始:",
+                    year,
+                    flush=True
+                )
+
+                year_offset = 0
+                year_count = 0
+
+                while True:
+
+                    # 1回の取得リクエスト数
+                    request_count = min(
+                        MAX_WORKERS,
+                        (BATCH_SIZE + API_LIMIT - 1)
+                        // API_LIMIT
+                    )
+
+                    print(
+                        "取得年:",
+                        year,
+                        flush=True
+                    )
+
+                    print(
+                        "取得offset:",
+                        year_offset,
+                        flush=True
+                    )
+
+                    print(
+                        "取得リクエスト数:",
+                        request_count,
+                        flush=True
+                    )
+
+                    # ----------------------------------
+                    # ⑥ 指定した年の動画を取得
+                    # ----------------------------------
+
+                    listdataed = get_api_batch(
+                        text,
+                        year_offset,
+                        radio,
+                        request_count,
+                        year=year
+                    )
+
+                    received = len(listdataed)
+
+                    print(
+                        "今回のAPI取得件数:",
+                        received,
+                        flush=True
+                    )
+
+                    # ----------------------------------
+                    # ⑦ 取得できなければ次の年へ
+                    # ----------------------------------
+
+                    if received == 0:
+
+                        print(
+                            year,
+                            "年の取得完了",
+                            flush=True
+                        )
+
+                        break
+
+                    # ----------------------------------
+                    # ⑧ 取得データを保存用リストに追加
+                    # ----------------------------------
+
+                    savedata.extend(listdataed)
+
+                    year_count += received
+                    year_offset += received
+
+                    changed = True
+
+                    # ----------------------------------
+                    # ⑨ 要求offset以降のデータを追加
+                    # ----------------------------------
+
+                    batch_start = len(savedata) - received
+
+                    if batch_start + received > offset:
+
+                        start_index = max(
+                            0,
+                            offset - batch_start
+                        )
+
+                        result_data.extend(
+                            listdataed[start_index:]
+                        )
+
+                    count = len(result_data)
+
+                    print(
+                        year,
+                        "年の取得件数:",
+                        year_count,
+                        flush=True
+                    )
+
+                    print(
+                        "全年度の累計取得件数:",
+                        len(savedata),
+                        flush=True
+                    )
+
+                    # ----------------------------------
+                    # ⑩ 進捗をJavaScriptに送信
+                    # ----------------------------------
+
+                    yield json.dumps({
+                        "count": count,
+                        "success": True,
+                        "year": year,
+                        "year_count": year_count,
+                        "total_saved": len(savedata)
+                    }, ensure_ascii=False) + "\n"
+
+                    # ----------------------------------
+                    # ⑪ offset上限の確認
+                    # ----------------------------------
+
+                    if year_offset >= 100000:
+
+                        raise Exception(
+                            f"{year}年の取得offsetが"
+                            "100000に達しました。"
+                            "この年は月単位などに"
+                            "さらに分割する必要があります。"
+                        )
+
+            # --------------------------------------
+            # ⑫ 全年度の取得完了
+            # --------------------------------------
+
+            print(
+                "全年度の取得完了",
+                flush=True
+            )
+
+            print(
+                "最終取得件数:",
                 len(savedata),
                 flush=True
             )
 
             # --------------------------------------
-            # ④ 既存データのうち要求範囲を取得
-            # --------------------------------------
-
-            if offset < len(savedata):
-
-                result_data.extend(
-                    savedata[offset:]
-                )
-
-            count = len(result_data)
-
-            # 初期進捗を送信
-            yield json.dumps({
-                "count": count,
-                "success": True
-            }, ensure_ascii=False) + "\n"
-
-            # --------------------------------------
-            # ⑤ 既存データの続きから取得
-            # --------------------------------------
-
-            current_offset = len(savedata)
-
-            while True:
-
-                # 2500件分のリクエスト数
-                request_count = min(
-                    MAX_WORKERS,
-                    (BATCH_SIZE + API_LIMIT - 1) // API_LIMIT
-                )
-
-                print(
-                    "ニコニコAPIから取得:",
-                    text,
-                    flush=True
-                )
-
-                print(
-                    "取得offset:",
-                    current_offset,
-                    flush=True
-                )
-
-                print(
-                    "取得リクエスト数:",
-                    request_count,
-                    flush=True
-                )
-
-                # ----------------------------------
-                # ⑥ APIから最大2500件取得
-                # ----------------------------------
-
-                listdataed = get_api_batch(
-                    text,
-                    current_offset,
-                    radio,
-                    request_count
-                )
-
-                received = len(listdataed)
-
-                print(
-                    "今回のAPI取得件数:",
-                    received,
-                    flush=True
-                )
-
-                # ----------------------------------
-                # ⑦ データがなければ終了
-                # ----------------------------------
-
-                if received == 0:
-
-                    print(
-                        "全データ取得完了",
-                        flush=True
-                    )
-
-                    break
-
-                # ----------------------------------
-                # ⑧ 全データ保存用リストに追加
-                # ----------------------------------
-
-                batch_start = current_offset
-
-                savedata.extend(listdataed)
-
-                changed = True
-
-                # ----------------------------------
-                # ⑨ 要求offset以降のデータを追加
-                # ----------------------------------
-
-                if batch_start + received > offset:
-
-                    start_index = max(
-                        0,
-                        offset - batch_start
-                    )
-
-                    result_data.extend(
-                        listdataed[start_index:]
-                    )
-
-                current_offset += received
-
-                count = len(result_data)
-
-                print(
-                    "累計取得件数:",
-                    count,
-                    flush=True
-                )
-
-                print(
-                    "現在の保存予定件数:",
-                    len(savedata),
-                    flush=True
-                )
-
-                # ----------------------------------
-                # ⑩ 進捗をJavaScriptに送信
-                # ----------------------------------
-
-                yield json.dumps({
-                    "count": count,
-                    "success": True
-                }, ensure_ascii=False) + "\n"
-
-            # --------------------------------------
-            # ⑪ 全取得完了後にGitHubへ保存
+            # ⑬ GitHubへ1回だけ保存
             # --------------------------------------
 
             if changed:
 
                 print(
-                    "全データ取得完了。GitHub保存開始",
+                    "GitHub保存開始",
                     flush=True
                 )
 
-                # 保存開始を通知
                 yield json.dumps({
                     "count": count,
                     "success": True,
                     "saving": True
                 }, ensure_ascii=False) + "\n"
 
-                # GitHubへの保存は1回だけ
                 savedata, sha = save_data(
                     text,
                     savedata,
@@ -457,12 +521,12 @@ def stream_data():
             else:
 
                 print(
-                    "新規取得データがないため保存を省略",
+                    "取得データがないため保存を省略",
                     flush=True
                 )
 
             # --------------------------------------
-            # ⑫ 最終データを送信
+            # ⑭ 最終データを送信
             # --------------------------------------
 
             print(
@@ -480,7 +544,11 @@ def stream_data():
 
         except Exception as e:
 
-            print("STREAM ERROR", flush=True)
+            print(
+                "STREAM ERROR",
+                flush=True
+            )
+
             traceback.print_exc()
 
             yield json.dumps({
@@ -490,7 +558,7 @@ def stream_data():
             }, ensure_ascii=False) + "\n"
 
     # ----------------------------------------------
-    # ⑬ ストリーミングレスポンス
+    # ⑮ ストリーミングレスポンス
     # ----------------------------------------------
 
     return Response(
