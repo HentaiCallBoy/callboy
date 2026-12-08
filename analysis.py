@@ -76,18 +76,19 @@ def basic_statistics(data):
 
         for item in videos:
 
-            views = item[1]
+            # 個別動画の再生数
+            video_views = item[1]
 
-            if views < 1000:
+            if video_views < 1000:
                 counts["0～999回"] += 1
 
-            elif views < 10000:
+            elif video_views < 10000:
                 counts["1,000～9,999回"] += 1
 
-            elif views < 100000:
+            elif video_views < 100000:
                 counts["10,000～99,999回"] += 1
 
-            elif views < 1000000:
+            elif video_views < 1000000:
                 counts["100,000～999,999回"] += 1
 
             else:
