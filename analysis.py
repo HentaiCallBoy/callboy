@@ -1,3 +1,6 @@
+
+import statistics
+
 def basic_statistics(data):
 
     # データが空の場合
@@ -16,13 +19,6 @@ def basic_statistics(data):
     views = [item[1] for item in data]
     comments = [item[2] for item in data]
     mylists = [item[3] for item in data]
-    likes = [item[4] for item in data]
-    lengthSeconds = [item[5] for item in data]
-    years = [item[6] for item in data]
-    months = [item[7] for item in data]
-    days = [item[8] for item in data]
-    tags = [item[9] for item in data]
-    types = [item[10] for item in data]
 
     # 年ごとに動画を分類
     yearlist = {}
@@ -53,7 +49,7 @@ def basic_statistics(data):
     result = {
         "動画総数": len(data),
         "平均再生数": sum(views) / len(views),
-        "再生数の中央値": sorted(views)[len(views) // 2],
+        "再生数の中央値": statistics.median(views),
         "最大再生数": max(views),
         "平均コメント数": sum(comments) / len(comments),
         "平均マイリスト数": sum(mylists) / len(mylists),
