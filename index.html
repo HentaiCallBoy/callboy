@@ -225,11 +225,11 @@ async function getStatistics(text) {
     const stats = result.statistics;
 
     // HTMLに表示
-    showStatistics(stats);
+    showStatistics(stats, text);
 
     console.log("統計情報:", stats);
 }
-function showStatistics(stats) {
+function showStatistics(stats, text) {
     const statisticsElement =
         document.getElementById("statistics");
     statisticsElement.innerHTML = `
