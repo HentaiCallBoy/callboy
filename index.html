@@ -31,6 +31,12 @@
 <p id="status">待機中</p>
 <p id="totalCount"></p>
 <p id="receivedCount"></p>
+    <h2>動画統計</h2>
+<div id="statistics">
+    <p>統計データはまだありません</p>
+</div>
+<h2>年ごとの平均再生数</h2>
+<canvas id="yearChart"></canvas>
 <h2>取得したデータ</h2>
 <pre id="videoList"></pre>
 # 検索ボタンをクリック
@@ -281,6 +287,7 @@
 # ============================================================
 <script>
 const SERVER_URL = "https://callboy.onrender.com";
+let yearChartInstance = null;
 //2.検索文字列を取得
 const textInput = document.getElementById("myText");
 const getButton = document.getElementById("getButton");
@@ -478,17 +485,17 @@ async function getHTML() {
             }
 
         }
+// ==================================
+// 8. Flaskから統計情報を取得
+// ==================================
+        await getStatistics(text);
 
 
-        // ==================================
-        // 8. 取得完了
-        // ==================================
-
+// ==================================
+// 9. 取得完了
+// ==================================
         status.textContent = "取得完了！";
-
         console.log("最終取得件数:", allData.length);
-
-
     } catch (error) {
 
         status.textContent = "エラー：" + error.message;
@@ -502,6 +509,148 @@ async function getHTML() {
     }
 
 }
+
+// ==========================================
+// Flaskから統計情報を取得
+// ==========================================
+
+async function getStatistics(text) {
+
+    status.textContent = "統計情報を取得中...";
+
+    const response = await fetch(
+        SERVER_URL + "/api/analyze",
+        {
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                text: text
+            })
+        }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+        throw new Error(
+            result.error || "統計情報の取得に失敗しました"
+        );
+    }
+
+    if (result.status !== "success") {
+        throw new Error(
+            result.error || "統計計算に失敗しました"
+        );
+    }
+
+    // Pythonから受け取った統計情報
+    const stats = result.statistics;
+
+    // HTMLに表示
+    showStatistics(stats);
+
+    console.log("統計情報:", stats);
+}
+
+
+// ==========================================
+// 統計情報をHTMLに表示
+// ==========================================
+
+function showStatistics(stats) {
+
+    const statisticsElement =
+        document.getElementById("statistics");
+
+    statisticsElement.innerHTML = `
+
+        <p>動画総数：
+            ${Number(stats["動画総数"]).toLocaleString()} 件
+        </p>
+
+        <p>平均再生数：
+            ${Number(stats["平均再生数"]).toLocaleString("ja-JP", {
+                maximumFractionDigits: 1
+            })} 回
+        </p>
+
+        <p>再生数の中央値：
+            ${Number(stats["再生数の中央値"]).toLocaleString()} 回
+        </p>
+
+        <p>最大再生数：
+            ${Number(stats["最大再生数"]).toLocaleString()} 回
+        </p>
+
+        <p>平均コメント数：
+            ${Number(stats["平均コメント数"]).toLocaleString("ja-JP", {
+                maximumFractionDigits: 1
+            })} 件
+        </p>
+
+        <p>平均マイリスト数：
+            ${Number(stats["平均マイリスト数"]).toLocaleString("ja-JP", {
+                maximumFractionDigits: 1
+            })} 件
+        </p>
+
+    `;
+
+    // 年ごとの平均再生数グラフ
+    showYearChart(stats["average_views"]);
+}
+
+
+// ==========================================
+// 年ごとの平均再生数グラフ
+// ==========================================
+
+function showYearChart(averageViews) {
+
+    const ctx = document.getElementById("yearChart");
+
+    if (yearChartInstance) {
+        yearChartInstance.destroy();
+    }
+
+    const years = Object.keys(averageViews);
+    const values = Object.values(averageViews);
+
+    yearChartInstance = new Chart(ctx, {
+
+        type: "bar",
+
+        data: {
+
+            labels: years,
+
+            datasets: [{
+                label: "平均再生数",
+                data: values
+            }]
+
+        },
+
+        options: {
+
+            responsive: true,
+
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+
+        }
+
+    });
+
+}
+
 //1.JavaScriptの getHTML() を実行
 getButton.addEventListener("click", getHTML);
 </script>
