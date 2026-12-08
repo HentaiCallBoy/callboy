@@ -97,7 +97,8 @@ def save_data(text, data, offset, old_data, sha):
     content = json.dumps(
     updated_data,
     ensure_ascii=False,
-    separators=(",", ":")
+    indent=4
+)
 )
 
     encoded = base64.b64encode(
