@@ -9,19 +9,6 @@ from niconicoapi import (
     save_data,
     BATCH_SIZE,
     API_LIMIT,
-    MAX_WORKERS,
-    basic_statistics
-) if False else (None, None, None, None, None, None, None, None)
-
-# 上の条件式によるimportは使用しません。
-# 実際のimportは以下を使用してください。
-from niconicoapi import (
-    get500data,
-    load_data,
-    get_api_batch,
-    save_data,
-    BATCH_SIZE,
-    API_LIMIT,
     MAX_WORKERS
 )
 
@@ -41,7 +28,10 @@ TARGET_URL = (
 )
 
 
+# ==================================================
 # API検索条件を作成
+# ==================================================
+
 def getparams(text, radio):
     sort = (
         "-viewCounter"
@@ -71,8 +61,12 @@ def getparams(text, radio):
     }
 
 
-# 検索結果の総件数を取得、完成したから指定の範囲のコードは絶対にいじらないこと
+# ==================================================
+# 検索結果の総件数を取得
+# 完成したから指定の範囲のコードは絶対にいじらないこと
 # ここから範囲内
+# ==================================================
+
 @app.route("/api/count", methods=["POST"])
 def count():
     try:
@@ -118,10 +112,14 @@ def count():
             "status": "error",
             "error": str(e)
         }), 500
+
 # ここまでが範囲内
 
 
+# ==================================================
 # 2500件を取得して返す
+# ==================================================
+
 @app.route("/api/scrape", methods=["POST"])
 def scrape():
     try:
@@ -171,7 +169,10 @@ def scrape():
         }), 500
 
 
+# ==================================================
 # 統計分析
+# ==================================================
+
 @app.route("/api/analyze", methods=["POST"])
 def analyze():
     try:
@@ -201,13 +202,21 @@ def analyze():
         }), 500
 
 
+# ==================================================
 # 全データをストリーミング取得
-# API取得は2500件ずつ
-# GitHub保存は全取得完了後に1回だけ
+#
+# API取得：2500件ずつ
+# GitHub読み込み：最初に1回
+# GitHub保存：全取得完了後に1回
+# ==================================================
+
 @app.route("/api/stream", methods=["POST"])
 def stream_data():
 
+    # ----------------------------------------------
     # ① リクエストを受け取る
+    # ----------------------------------------------
+
     try:
         data = request.get_json(silent=True) or {}
 
@@ -236,7 +245,10 @@ def stream_data():
             "error": str(e)
         }), 400
 
+    # ----------------------------------------------
     # ② ストリーミング処理
+    # ----------------------------------------------
+
     def generate():
 
         count = 0
@@ -246,7 +258,11 @@ def stream_data():
         changed = False
 
         try:
-            # ③ GitHubから既存データを1回だけ読み込む
+
+            # --------------------------------------
+            # ③ GitHubから既存データを読み込む
+            # --------------------------------------
+
             print(
                 "GitHub既存データ読み込み開始:",
                 text,
@@ -258,7 +274,6 @@ def stream_data():
             if old_data is None:
                 old_data = []
 
-            # 既存データを作業用リストにコピー
             savedata = old_data.copy()
 
             print(
@@ -267,8 +282,12 @@ def stream_data():
                 flush=True
             )
 
-            # ④ 要求offset以降の既存データを返却対象にする
+            # --------------------------------------
+            # ④ 既存データのうち要求範囲を取得
+            # --------------------------------------
+
             if offset < len(savedata):
+
                 result_data.extend(
                     savedata[offset:]
                 )
@@ -281,12 +300,15 @@ def stream_data():
                 "success": True
             }, ensure_ascii=False) + "\n"
 
-            # ⑤ GitHubに保存されているデータの続きから取得
+            # --------------------------------------
+            # ⑤ 既存データの続きから取得
+            # --------------------------------------
+
             current_offset = len(savedata)
 
             while True:
 
-                # 2500件分のAPIリクエスト数を計算
+                # 2500件分のリクエスト数
                 request_count = min(
                     MAX_WORKERS,
                     (BATCH_SIZE + API_LIMIT - 1) // API_LIMIT
@@ -310,7 +332,10 @@ def stream_data():
                     flush=True
                 )
 
-                # ⑥ ニコニコAPIから最大2500件取得
+                # ----------------------------------
+                # ⑥ APIから最大2500件取得
+                # ----------------------------------
+
                 listdataed = get_api_batch(
                     text,
                     current_offset,
@@ -326,22 +351,33 @@ def stream_data():
                     flush=True
                 )
 
-                # ⑦ データがなければ取得終了
+                # ----------------------------------
+                # ⑦ データがなければ終了
+                # ----------------------------------
+
                 if received == 0:
+
                     print(
                         "全データ取得完了",
                         flush=True
                     )
+
                     break
 
+                # ----------------------------------
                 # ⑧ 全データ保存用リストに追加
+                # ----------------------------------
+
                 batch_start = current_offset
 
                 savedata.extend(listdataed)
 
                 changed = True
 
-                # ⑨ offset以降のデータだけ返却用リストに追加
+                # ----------------------------------
+                # ⑨ 要求offset以降のデータを追加
+                # ----------------------------------
+
                 if batch_start + received > offset:
 
                     start_index = max(
@@ -369,27 +405,34 @@ def stream_data():
                     flush=True
                 )
 
+                # ----------------------------------
                 # ⑩ 進捗をJavaScriptに送信
+                # ----------------------------------
+
                 yield json.dumps({
                     "count": count,
                     "success": True
                 }, ensure_ascii=False) + "\n"
 
-            # ⑪ 全取得完了後、GitHubに1回だけ保存
+            # --------------------------------------
+            # ⑪ 全取得完了後にGitHubへ保存
+            # --------------------------------------
+
             if changed:
 
                 print(
-                    "全データ取得完了。GitHub保存を開始します",
+                    "全データ取得完了。GitHub保存開始",
                     flush=True
                 )
 
-                # 保存開始をJavaScriptに通知
+                # 保存開始を通知
                 yield json.dumps({
                     "count": count,
                     "success": True,
                     "saving": True
                 }, ensure_ascii=False) + "\n"
 
+                # GitHubへの保存は1回だけ
                 savedata, sha = save_data(
                     text,
                     savedata,
@@ -402,12 +445,16 @@ def stream_data():
                 )
 
             else:
+
                 print(
-                    "新規取得データがないためGitHub保存を省略",
+                    "新規取得データがないため保存を省略",
                     flush=True
                 )
 
-            # ⑫ 最終データをJavaScriptに送信
+            # --------------------------------------
+            # ⑫ 最終データを送信
+            # --------------------------------------
+
             print(
                 "最終返却件数:",
                 len(result_data),
@@ -432,7 +479,10 @@ def stream_data():
                 "error": str(e)
             }, ensure_ascii=False) + "\n"
 
+    # ----------------------------------------------
     # ⑬ ストリーミングレスポンス
+    # ----------------------------------------------
+
     return Response(
         generate(),
         content_type="application/x-ndjson; charset=utf-8",
@@ -443,13 +493,21 @@ def stream_data():
     )
 
 
+# ==================================================
 # サーバー起動確認
+# ==================================================
+
 @app.route("/")
 def home():
     return "Python Server is Running!"
 
 
+# ==================================================
+# サーバー起動
+# ==================================================
+
 if __name__ == "__main__":
+
     app.run(
         host="0.0.0.0",
         port=5000
