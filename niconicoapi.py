@@ -97,10 +97,10 @@ def save_data(text, data, offset, old_data, sha):
 
     # ② JSONに変換
     content = json.dumps(
-        updated_data,
-        ensure_ascii=False,
-        indent=4
-    )
+    updated_data,
+    ensure_ascii=False,
+    separators=(",", ":")
+)
 
     # ③ Base64に変換
     encoded = base64.b64encode(
