@@ -318,6 +318,7 @@ def stream_data():
                     "count": len(result_data),
                     "success": True,
                     "saved": True,
+                    "total_saved": len(old_data),
                     "data": result_data
                 }, ensure_ascii=False) + "\n"
 
