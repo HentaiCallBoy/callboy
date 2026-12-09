@@ -6,8 +6,14 @@ import base64
 import requests
 
 from urllib.parse import quote
-from app import TARGET_URL
-from niconicoapi import (MAX_RETRIES,BATCH_SIZE,API_LIMIT,MAX_WORKERS,MAX_OFFSET)
+TARGET_URL = (
+    "https://snapshot.search.nicovideo.jp/"
+    "api/v2/snapshot/video/contents/search"
+)
+API_LIMIT = 100
+MAX_WORKERS = 25
+MAX_OFFSET = 100000
+MAX_RETRIES = 6
 
 # ==================================================
 # GitHub設定
