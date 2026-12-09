@@ -7,7 +7,7 @@ import requests
 
 from urllib.parse import quote
 from app import TARGET_URL
-
+from niconicoapi import MAX_RETRIES
 
 # ==================================================
 # GitHub設定
