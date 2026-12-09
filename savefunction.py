@@ -151,7 +151,7 @@ def load_data(text):
                 "JSONの形式がリストではありません"
             )
 
-        return data, sha
+        return data[0], sha
 
     except json.JSONDecodeError as e:
 
@@ -178,7 +178,7 @@ def save_data(text, updated_data, sha):
     start_time = time.time()
 
     content = json.dumps(
-        updated_data,
+        [updated_data],
         ensure_ascii=False,
         indent=4
     )
