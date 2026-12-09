@@ -13,7 +13,9 @@ from savefunction import (
 )
 from urllib.parse import quote
 from datetime import datetime, timezone, timedelta
-
+BATCH_SIZE = 2500
+API_LIMIT = 100
+MAX_WORKERS = 25
 
 
 
