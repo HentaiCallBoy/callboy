@@ -489,7 +489,12 @@ def stream_data():
                 len(savedata),
                 flush=True
             )
-
+            yield json.dumps({
+    "type": "done",
+    "success": True,
+    "total": total_count,
+    "received": len(savedata)
+}, ensure_ascii=False) + "\n"
             # --------------------------------------
             # ⑬ GitHubへ1回だけ保存
             # --------------------------------------
@@ -512,7 +517,7 @@ def stream_data():
                     savedata,
                     sha
                 )
-
+                
                 print(
                     "GitHub保存完了",
                     flush=True
