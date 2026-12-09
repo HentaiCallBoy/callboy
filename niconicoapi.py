@@ -17,55 +17,38 @@ from datetime import datetime, timezone, timedelta
 BATCH_SIZE = 2500
 API_LIMIT = 100
 MAX_WORKERS = 25
-
-
-
-
-# ==================================================
-# APIを並列取得
-# ==================================================
-
+MAX_OFFSET = 100000
+MAX_RETRIES = 6
+/ここからの範囲のコードは絶対にいじらないこと
 def getdata(
     params,
     start_offset,
     request_count=25
 ):
-
     apisettings = []
-
     for i in range(request_count):
-
         current_offset = (
             start_offset + i * API_LIMIT
         )
-
         # APIのoffset上限を超えない
         if current_offset >= MAX_OFFSET:
             break
-
         apisetting = params.copy()
-
         apisetting["_offset"] = current_offset
-
         apisettings.append(apisetting)
-
     if not apisettings:
         return []
-
     with ThreadPoolExecutor(
         max_workers=MAX_WORKERS
     ) as executor:
-
         results = list(
             executor.map(
                 getdata100,
                 apisettings
             )
         )
-
     return results
-
-
+/ここまでの範囲のコードは絶対にいじらないこと
 # ==================================================
 # APIから最大2500件取得
 #
