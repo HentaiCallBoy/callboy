@@ -6,7 +6,7 @@ import base64
 import requests
 
 from urllib.parse import quote
-from niconicoapi.py import TARGET_URL
+from app import TARGET_URL
 
 
 # ==================================================
