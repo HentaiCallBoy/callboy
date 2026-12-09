@@ -489,6 +489,7 @@ def stream_data():
                 len(savedata),
                 flush=True
             )
+            save_data(text, savedata, sha)
             yield json.dumps({
     "type": "done",
     "success": True,
