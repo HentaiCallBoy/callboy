@@ -4,7 +4,7 @@ import json
 import time
 import base64
 import requests
-
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote
 TARGET_URL = (
     "https://snapshot.search.nicovideo.jp/"
