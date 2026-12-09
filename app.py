@@ -385,7 +385,7 @@ def stream_data():
                         year_offset,
                         radio,
                         request_count,
-                        year=year
+                        year
                     )
 
                     received = len(listdataed)
