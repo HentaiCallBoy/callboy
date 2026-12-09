@@ -33,7 +33,22 @@ GITHUB_API = (
 # ==================================================
 # GitHub APIヘッダー
 # ==================================================
+def format_data(data):
+    formatted_data = []
+    for item in data:
+        formatted_data.append([
+            item.get("viewCounter", 0),
+            item.get("commentCounter", 0),
+            item.get("mylistCounter", 0),
+            item.get("likeCounter", 0),
+            item.get("lengthSeconds", 0),
+            item.get("startTime", ""),
+            item.get("tags", ""),
+            item.get("title", ""),
+            item.get("contentType", "")
+        ])
 
+    return formatted_data
 def github_headers():
 
     if not all([
