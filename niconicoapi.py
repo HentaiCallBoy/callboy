@@ -1,7 +1,6 @@
 
 import requests
 import time
-from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import base64
