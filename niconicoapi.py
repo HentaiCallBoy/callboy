@@ -177,7 +177,7 @@ def save_data(text, updated_data, sha):
     # ① JSONに変換
 
     print(
-        "JSON変換開始",
+        "●JSON変換開始",
         flush=True
     )
 
@@ -190,7 +190,7 @@ def save_data(text, updated_data, sha):
     )
 
     print(
-        "JSON変換完了:",
+        "●JSON変換完了:",
         round(time.time() - start_time, 2),
         "秒",
         flush=True
@@ -199,7 +199,7 @@ def save_data(text, updated_data, sha):
     # ② Base64に変換
 
     print(
-        "Base64変換開始",
+        "●Base64変換開始",
         flush=True
     )
 
@@ -208,12 +208,12 @@ def save_data(text, updated_data, sha):
     ).decode("utf-8")
 
     print(
-        "Base64変換完了",
+        "●Base64変換完了",
         flush=True
     )
 
     print(
-        "保存データサイズ:",
+        "●保存データサイズ:",
         len(encoded),
         "bytes",
         flush=True
@@ -233,13 +233,13 @@ def save_data(text, updated_data, sha):
     # ④ GitHubに保存
 
     print(
-        "GitHub保存開始:",
+        "●GitHub保存開始:",
         text,
         flush=True
     )
 
     print(
-        "保存件数:",
+        "●保存件数:",
         len(updated_data),
         flush=True
     )
@@ -254,14 +254,14 @@ def save_data(text, updated_data, sha):
     )
 
     print(
-        "GitHub応答時間:",
+        "●GitHub応答時間:",
         round(time.time() - start_time, 2),
         "秒",
         flush=True
     )
 
     print(
-        "GitHub応答ステータス:",
+        "●GitHub応答ステータス:",
         response.status_code,
         flush=True
     )
@@ -288,19 +288,19 @@ def save_data(text, updated_data, sha):
     new_sha = response.json()["content"]["sha"]
 
     print(
-        "GitHub保存完了:",
+        "●GitHub保存完了:",
         text,
         flush=True
     )
 
     print(
-        "保存件数:",
+        "●保存件数:",
         len(updated_data),
         flush=True
     )
 
     print(
-        "新しいSHA:",
+        "●新しいSHA:",
         new_sha,
         flush=True
     )
@@ -366,7 +366,7 @@ def delete_json(delete=False):
     if not delete:
 
         for filename in files:
-            print(filename)
+            print("●"+filename)
 
         return files
 
@@ -411,13 +411,13 @@ def delete_json(delete=False):
         deleted_count += 1
 
         print(
-            "削除完了:",
+            "●削除完了:",
             filename,
             flush=True
         )
 
     print(
-        f"{deleted_count}個のJSONファイルを削除しました",
+        "●"+f"{deleted_count}個のJSONファイルを削除しました",
         flush=True
     )
 
@@ -533,9 +533,9 @@ def getdata100(apisetting):
                     wait_time = 4 * (2 ** attempt)
 
                 print(
-                    f"HTTP {response.status_code} "
-                    f"offset:{apisetting['_offset']} "
-                    f"待機:{wait_time}秒",
+                    "●"+f"HTTP {response.status_code} "
+                    "●"+f"offset:{apisetting['_offset']} "
+                    f"●待機:{wait_time}秒",
                     flush=True
                 )
 
@@ -557,17 +557,17 @@ def getdata100(apisetting):
             wait_time = 4 * (2 ** attempt)
 
             print(
-                f"通信エラー "
-                f"offset:{apisetting['_offset']} "
-                f"待機:{wait_time}秒 "
-                f"詳細:{e}",
+                f"●通信エラー "
+                f"●offset:{apisetting['_offset']} "
+                f"●待機:{wait_time}秒 "
+                f"●詳細:{e}",
                 flush=True
             )
 
             time.sleep(wait_time)
 
     raise Exception(
-        f"API取得に失敗しました: "
+        f"●API取得に失敗しました: "
         f"offset={apisetting['_offset']}"
     )
 
@@ -767,19 +767,19 @@ def get500data(
         old_data = []
 
     print(
-        "検索文字:",
+        "●検索文字:",
         text,
         flush=True
     )
 
     print(
-        "要求offset:",
+        "●要求offset:",
         offset,
         flush=True
     )
 
     print(
-        "保存済み件数:",
+        "●保存済み件数:",
         len(old_data),
         flush=True
     )
@@ -808,19 +808,19 @@ def get500data(
         )
 
         print(
-            "ニコニコAPIから取得:",
+            "●ニコニコAPIから取得:",
             text,
             flush=True
         )
 
         print(
-            "取得offset:",
+            "●取得offset:",
             current_offset,
             flush=True
         )
 
         print(
-            "取得リクエスト数:",
+            "●取得リクエスト数:",
             request_count,
             flush=True
         )
@@ -833,7 +833,7 @@ def get500data(
         )
 
         print(
-            "今回のAPI取得件数:",
+            "●今回のAPI取得件数:",
             len(listdataed),
             flush=True
         )
@@ -841,7 +841,7 @@ def get500data(
         if not listdataed:
 
             print(
-                "APIからデータが返されませんでした",
+                "●APIからデータが返されませんでした",
                 flush=True
             )
 
@@ -858,7 +858,7 @@ def get500data(
         changed = True
 
         print(
-            "現在の取得件数:",
+            "●現在の取得件数:",
             len(old_data),
             flush=True
         )
@@ -884,7 +884,7 @@ def get500data(
     ]
 
     print(
-        "返却件数:",
+        "●返却件数:",
         len(result),
         flush=True
     )
