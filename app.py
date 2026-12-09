@@ -289,26 +289,42 @@ def stream_data():
 
             old_data, sha = load_data(text)
 
-            if old_data is None:
-                old_data = []
+# --------------------------------------
+# GitHubに既存データがある場合
+# --------------------------------------
 
-            # 年ごとに取得し直すため、既存データは
-            # 取得結果に混ぜず、新しいデータを作り直す
-            savedata = []
+if old_data is not None:
 
-            print(
-                "既存データ件数:",
-                len(old_data),
-                flush=True
-            )
+    print("GitHubに既存データあり", flush=True)
+    print("既存データ件数:", len(old_data), flush=True)
 
-            # 初期進捗
-            yield json.dumps({
-                "count": 0,
-                "success": True,
-                "message": "取得準備完了"
-            }, ensure_ascii=False) + "\n"
+    result_data = old_data[offset:]
 
+    # 既存データをHTMLに返す
+    yield json.dumps({
+        "count": len(result_data),
+        "success": True,
+        "saved": True,
+        "data": result_data
+    }, ensure_ascii=False) + "\n"
+
+    # 完了通知
+    yield json.dumps({
+        "type": "done",
+        "success": True,
+        "total": len(old_data),
+        "received": len(result_data)
+    }, ensure_ascii=False) + "\n"
+
+    return
+
+# --------------------------------------
+# GitHubに既存データがない場合
+# --------------------------------------
+
+print("GitHubに既存データなし。API取得開始", flush=True)
+
+savedata = []
             # --------------------------------------
             # ④ 取得する年を決める
             # --------------------------------------
