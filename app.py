@@ -4,12 +4,15 @@ from flask_cors import CORS
 
 from niconicoapi import (
     get500data,
-    load_data,
     get_api_batch,
-    save_data,
     BATCH_SIZE,
     API_LIMIT,
     MAX_WORKERS
+)
+
+from savefunction import (
+    load_data,
+    save_data
 )
 
 from analysis import basic_statistics
