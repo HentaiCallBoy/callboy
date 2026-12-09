@@ -401,6 +401,7 @@ def delete_json(delete=False):
     )
 
     return deleted_count
+
 def getdata100(apisetting):
 
     retryable_status = [
@@ -424,10 +425,6 @@ def getdata100(apisetting):
                 timeout=30
             )
 
-            # --------------------------------------
-            # リトライ対象のHTTPステータス
-            # --------------------------------------
-
             if response.status_code in retryable_status:
 
                 retry_after = response.headers.get(
@@ -435,22 +432,18 @@ def getdata100(apisetting):
                 )
 
                 if retry_after and retry_after.isdigit():
-
                     wait_time = int(retry_after)
-
                 else:
-
                     wait_time = 4 * (2 ** attempt)
 
                 print(
-                    "●"+f"HTTP {response.status_code} "
-                    "●"+f"offset:{apisetting['_offset']} "
+                    f"●HTTP {response.status_code} "
+                    f"●offset:{apisetting['_offset']} "
                     f"●待機:{wait_time}秒",
                     flush=True
                 )
 
                 time.sleep(wait_time)
-
                 continue
 
             response.raise_for_status()
@@ -480,29 +473,42 @@ def getdata100(apisetting):
         f"●API取得に失敗しました: "
         f"offset={apisetting['_offset']}"
     )
-    
-    def getdata(
+
+
+def getdata(
     params,
     start_offset,
     request_count=25
 ):
+
     apisettings = []
+
     for i in range(request_count):
-        current_offset = (start_offset + i * API_LIMIT)
+
+        current_offset = (
+            start_offset + i * API_LIMIT
+        )
+
         if current_offset >= MAX_OFFSET:
             break
+
         apisetting = params.copy()
         apisetting["_offset"] = current_offset
+
         apisettings.append(apisetting)
+
     if not apisettings:
         return []
+
     with ThreadPoolExecutor(
         max_workers=MAX_WORKERS
     ) as executor:
+
         results = list(
             executor.map(
                 getdata100,
                 apisettings
             )
         )
+
     return results
