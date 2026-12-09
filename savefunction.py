@@ -81,7 +81,26 @@ def format_data(data):
         ])
 
     return formatted_data
+# ==================================================
+# GitHub APIヘッダー
+# ==================================================
 
+def github_headers():
+
+    if not all([
+        GITHUB_OWNER,
+        GITHUB_REPO,
+        GITHUB_TOKEN
+    ]):
+        raise Exception(
+            "GitHub環境変数が設定されていません"
+        )
+
+    return {
+        "Authorization": f"Bearer {GITHUB_TOKEN}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28"
+    }
 
 
 # ==================================================
