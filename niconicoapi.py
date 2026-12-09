@@ -10,7 +10,8 @@ from savefunction import (
     save_data,
     get_json_files,
     delete_json,
-    getdata100
+    getdata100,
+getdata
 )
 from urllib.parse import quote
 from datetime import datetime, timezone, timedelta
