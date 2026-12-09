@@ -34,37 +34,54 @@ GITHUB_API = (
 # GitHub APIヘッダー
 # ==================================================
 def format_data(data):
+
     formatted_data = []
+
     for item in data:
+
+        # 投稿日時を取得
+        start_time = datetime.fromisoformat(
+            item.get("startTime", "")
+        )
+
         formatted_data.append([
-            item.get("viewCounter", 0),
-            item.get("commentCounter", 0),
-            item.get("mylistCounter", 0),
-            item.get("likeCounter", 0),
-            item.get("lengthSeconds", 0),
-            item.get("startTime", ""),
-            item.get("tags", ""),
+
+            # タイトル
             item.get("title", ""),
+
+            # 再生数
+            item.get("viewCounter", 0),
+
+            # コメント数
+            item.get("commentCounter", 0),
+
+            # マイリスト数
+            item.get("mylistCounter", 0),
+
+            # いいね数
+            item.get("likeCounter", 0),
+
+            # 動画時間
+            item.get("lengthSeconds", 0),
+
+            # 投稿年
+            start_time.year,
+
+            # 投稿月
+            start_time.month,
+
+            # 投稿日
+            start_time.day,
+
+            # タグ
+            item.get("tags", ""),
+
+            # コンテンツタイプ
             item.get("contentType", "")
         ])
 
     return formatted_data
-def github_headers():
 
-    if not all([
-        GITHUB_OWNER,
-        GITHUB_REPO,
-        GITHUB_TOKEN
-    ]):
-        raise Exception(
-            "GitHub環境変数が設定されていません"
-        )
-
-    return {
-        "Authorization": f"Bearer {GITHUB_TOKEN}",
-        "Accept": "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28"
-    }
 
 
 # ==================================================
