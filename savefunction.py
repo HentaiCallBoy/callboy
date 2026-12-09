@@ -394,3 +394,82 @@ def delete_json(delete=False):
     )
 
     return deleted_count
+def getdata100(apisetting):
+
+    retryable_status = [
+        429,
+        500,
+        502,
+        503,
+        504
+    ]
+
+    for attempt in range(MAX_RETRIES):
+
+        try:
+
+            response = requests.get(
+                TARGET_URL,
+                params=apisetting,
+                headers={
+                    "User-Agent": "Mozilla/5.0"
+                },
+                timeout=30
+            )
+
+            # --------------------------------------
+            # リトライ対象のHTTPステータス
+            # --------------------------------------
+
+            if response.status_code in retryable_status:
+
+                retry_after = response.headers.get(
+                    "Retry-After"
+                )
+
+                if retry_after and retry_after.isdigit():
+
+                    wait_time = int(retry_after)
+
+                else:
+
+                    wait_time = 4 * (2 ** attempt)
+
+                print(
+                    "●"+f"HTTP {response.status_code} "
+                    "●"+f"offset:{apisetting['_offset']} "
+                    f"●待機:{wait_time}秒",
+                    flush=True
+                )
+
+                time.sleep(wait_time)
+
+                continue
+
+            response.raise_for_status()
+
+            result = response.json()
+
+            return result.get("data", [])
+
+        except (
+            requests.exceptions.Timeout,
+            requests.exceptions.ConnectionError
+        ) as e:
+
+            wait_time = 4 * (2 ** attempt)
+
+            print(
+                f"●通信エラー "
+                f"●offset:{apisetting['_offset']} "
+                f"●待機:{wait_time}秒 "
+                f"●詳細:{e}",
+                flush=True
+            )
+
+            time.sleep(wait_time)
+
+    raise Exception(
+        f"●API取得に失敗しました: "
+        f"offset={apisetting['_offset']}"
+    )
