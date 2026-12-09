@@ -218,14 +218,12 @@ def analyze():
 # ==================================================
 # 全データをストリーミング取得
 #
-# API取得：2500件ずつ
-# GitHub読み込み：最初に1回
-# GitHub保存：全取得完了後に1回
-# ==================================================
-
-# API取得：年ごとに分割、2500件を目安に取得
+# API取得：年ごとに分割、2500件ずつ
 # GitHub読み込み：最初に1回
 # GitHub保存：全年度の取得完了後に1回
+#
+# GitHubに既存データがある場合：
+# JSONを読み込んで返すだけ。API取得はしない。
 # ==================================================
 
 @app.route("/api/stream", methods=["POST"])
@@ -289,44 +287,81 @@ def stream_data():
 
             old_data, sha = load_data(text)
 
-# --------------------------------------
-# GitHubに既存データがある場合
-# --------------------------------------
-
-if old_data is not None:
-
-    print("GitHubに既存データあり", flush=True)
-    print("既存データ件数:", len(old_data), flush=True)
-
-    result_data = old_data[offset:]
-
-    # 既存データをHTMLに返す
-    yield json.dumps({
-        "count": len(result_data),
-        "success": True,
-        "saved": True,
-        "data": result_data
-    }, ensure_ascii=False) + "\n"
-
-    # 完了通知
-    yield json.dumps({
-        "type": "done",
-        "success": True,
-        "total": len(old_data),
-        "received": len(result_data)
-    }, ensure_ascii=False) + "\n"
-
-    return
-
-# --------------------------------------
-# GitHubに既存データがない場合
-# --------------------------------------
-
-print("GitHubに既存データなし。API取得開始", flush=True)
-
-savedata = []
             # --------------------------------------
-            # ④ 取得する年を決める
+            # ④ GitHubに既存データがある場合
+            # --------------------------------------
+
+            if old_data is not None:
+
+                print(
+                    "GitHubに既存データあり",
+                    flush=True
+                )
+
+                print(
+                    "既存データ件数:",
+                    len(old_data),
+                    flush=True
+                )
+
+                # offset以降のデータを返す
+                result_data = old_data[offset:]
+
+                print(
+                    "既存データ返却件数:",
+                    len(result_data),
+                    flush=True
+                )
+
+                # HTMLにデータを送信
+                yield json.dumps({
+                    "count": len(result_data),
+                    "success": True,
+                    "saved": True,
+                    "data": result_data
+                }, ensure_ascii=False) + "\n"
+
+                # 完了通知
+                yield json.dumps({
+                    "type": "done",
+                    "success": True,
+                    "total": len(old_data),
+                    "received": len(result_data)
+                }, ensure_ascii=False) + "\n"
+
+                print(
+                    "既存データの返却完了",
+                    flush=True
+                )
+
+                # API取得処理には進まない
+                return
+
+            # --------------------------------------
+            # ⑤ GitHubに既存データがない場合
+            # --------------------------------------
+
+            print(
+                "GitHubに既存データなし",
+                flush=True
+            )
+
+            print(
+                "ニコニコAPI取得開始",
+                flush=True
+            )
+
+            savedata = []
+
+            # 初期進捗
+            yield json.dumps({
+                "count": 0,
+                "success": True,
+                "message": "取得準備完了"
+            }, ensure_ascii=False) + "\n"
+
+            # --------------------------------------
+            # ⑥ 取得する年を決める
             # --------------------------------------
 
             from datetime import datetime
@@ -340,7 +375,7 @@ savedata = []
             )
 
             # --------------------------------------
-            # ⑤ 年ごとに取得する
+            # ⑦ 年ごとに取得する
             # --------------------------------------
 
             for year in years:
@@ -393,7 +428,7 @@ savedata = []
                     )
 
                     # ----------------------------------
-                    # ⑥ 指定した年の動画を取得
+                    # ⑧ 指定した年の動画を取得
                     # ----------------------------------
 
                     listdataed = get_api_batch(
@@ -413,7 +448,7 @@ savedata = []
                     )
 
                     # ----------------------------------
-                    # ⑦ 取得できなければ次の年へ
+                    # ⑨ 取得できなければ次の年へ
                     # ----------------------------------
 
                     if received == 0:
@@ -427,7 +462,7 @@ savedata = []
                         break
 
                     # ----------------------------------
-                    # ⑧ 取得データを保存用リストに追加
+                    # ⑩ 取得データを保存用リストに追加
                     # ----------------------------------
 
                     savedata.extend(listdataed)
@@ -438,7 +473,7 @@ savedata = []
                     changed = True
 
                     # ----------------------------------
-                    # ⑨ 要求offset以降のデータを追加
+                    # ⑪ 要求offset以降のデータを追加
                     # ----------------------------------
 
                     batch_start = len(savedata) - received
@@ -470,7 +505,7 @@ savedata = []
                     )
 
                     # ----------------------------------
-                    # ⑩ 進捗をJavaScriptに送信
+                    # ⑫ 進捗をJavaScriptに送信
                     # ----------------------------------
 
                     yield json.dumps({
@@ -482,7 +517,7 @@ savedata = []
                     }, ensure_ascii=False) + "\n"
 
                     # ----------------------------------
-                    # ⑪ offset上限の確認
+                    # ⑬ offset上限の確認
                     # ----------------------------------
 
                     if year_offset >= 100000:
@@ -495,7 +530,7 @@ savedata = []
                         )
 
             # --------------------------------------
-            # ⑫ 全年度の取得完了
+            # ⑭ 全年度の取得完了
             # --------------------------------------
 
             print(
@@ -508,15 +543,9 @@ savedata = []
                 len(savedata),
                 flush=True
             )
-            save_data(text, savedata, sha)
-            yield json.dumps({
-    "type": "done",
-    "success": True,
-    "total": total_count,
-    "received": len(savedata)
-}, ensure_ascii=False) + "\n"
+
             # --------------------------------------
-            # ⑬ GitHubへ1回だけ保存
+            # ⑮ GitHubへ1回だけ保存
             # --------------------------------------
 
             if changed:
@@ -532,12 +561,13 @@ savedata = []
                     "saving": True
                 }, ensure_ascii=False) + "\n"
 
-                savedata, sha = save_data(
+                # GitHubのJSONを新規作成
+                save_data(
                     text,
                     savedata,
                     sha
                 )
-                
+
                 print(
                     "GitHub保存完了",
                     flush=True
@@ -551,7 +581,7 @@ savedata = []
                 )
 
             # --------------------------------------
-            # ⑭ 最終データを送信
+            # ⑯ 最終データを送信
             # --------------------------------------
 
             print(
@@ -566,6 +596,22 @@ savedata = []
                 "saved": True,
                 "data": result_data
             }, ensure_ascii=False) + "\n"
+
+            # --------------------------------------
+            # ⑰ 完了通知
+            # --------------------------------------
+
+            yield json.dumps({
+                "type": "done",
+                "success": True,
+                "total": len(savedata),
+                "received": len(result_data)
+            }, ensure_ascii=False) + "\n"
+
+            print(
+                "全処理完了",
+                flush=True
+            )
 
         except Exception as e:
 
@@ -583,7 +629,7 @@ savedata = []
             }, ensure_ascii=False) + "\n"
 
     # ----------------------------------------------
-    # ⑮ ストリーミングレスポンス
+    # ⑱ ストリーミングレスポンス
     # ----------------------------------------------
 
     return Response(
