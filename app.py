@@ -1,7 +1,6 @@
 
-from flask import Flask, jsonify, request, Response
+from flask import Flask, jsonify, request, Response, render_template
 from flask_cors import CORS
-
 from niconicoapi import (
     get500data,
     get_api_batch,
@@ -9,7 +8,6 @@ from niconicoapi import (
     API_LIMIT,
     MAX_WORKERS
 )
-
 from savefunction import (
     load_data,
     save_data
@@ -21,7 +19,6 @@ import requests
 import traceback
 import json
 
-
 app = Flask(__name__)
 CORS(app)
 
@@ -29,11 +26,6 @@ TARGET_URL = (
     "https://snapshot.search.nicovideo.jp/"
     "api/v2/snapshot/video/contents/search"
 )
-
-
-# ==================================================
-# API検索条件を作成
-# ==================================================
 
 def getparams(text, radio):
     sort = (
@@ -62,14 +54,10 @@ def getparams(text, radio):
         "_limit": 100,
         "_context": "apiguide"
     }
-
-
 # ==================================================
-# 検索結果の総件数を取得
 # 完成したから指定の範囲のコードは絶対にいじらないこと
 # ここから範囲内
 # ==================================================
-
 @app.route("/api/count", methods=["POST"])
 def count():
     try:
@@ -232,14 +220,14 @@ def stream_data():
     # ----------------------------------------------
     # ① リクエストを受け取る
     # ----------------------------------------------
-
+    print("adad"+totalcount,flush=True)
     try:
         data = request.get_json(silent=True) or {}
-
         text = data.get("text", "")
         offset = int(data.get("offset", 0))
         radio = data.get("radio", False)
-
+        totalcount = int(data.get("totalcount", 0))
+        print("あｄっふぁ"+totalcount)
         if not text:
             return jsonify({
                 "count": 0,
@@ -260,12 +248,11 @@ def stream_data():
             "success": False,
             "error": str(e)
         }), 400
-
     # ----------------------------------------------
     # ② ストリーミング処理
     # ----------------------------------------------
 
-    def generate():
+    def generate(text):
 
         count = 0
         savedata = []
@@ -284,7 +271,6 @@ def stream_data():
                 text,
                 flush=True
             )
-
             old_data, sha = load_data(text)
 
             # --------------------------------------
@@ -634,7 +620,7 @@ def stream_data():
     # ----------------------------------------------
 
     return Response(
-        generate(),
+        generate(text),
         content_type="application/x-ndjson; charset=utf-8",
         headers={
             "Cache-Control": "no-cache",
@@ -649,8 +635,7 @@ def stream_data():
 
 @app.route("/")
 def home():
-    return "Python Server is Running!"
-
+    return render_template("index.html")
 
 # ==================================================
 # サーバー起動

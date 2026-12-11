@@ -1,0 +1,48 @@
+
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "test.pyを実行",
+            "type": "shell",
+            "command": ".\\.venv\\Scripts\\python.exe test.py",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+        "reveal": "never",
+        "focus": false,
+        "echo": false
+    },
+            "problemMatcher": []
+        },
+        {
+            "label": "app.pyを起動",
+            "type": "shell",
+            "command": ".\\.venv\\Scripts\\python.exe app.py",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+        "reveal": "never",
+        "focus": false,
+        "echo": false
+    },
+            "problemMatcher": []
+        },
+        {
+    "label": "GitHubのdataを更新",
+    "type": "shell",
+    "command": "git pull",
+    "options": {
+        "cwd": "${workspaceFolder}"
+    },
+    "presentation": {
+        "reveal": "never",
+        "focus": false,
+        "echo": false
+    },
+    "problemMatcher": []
+}
+    ]
+}
