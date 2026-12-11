@@ -43,6 +43,20 @@
         "echo": false
     },
     "problemMatcher": []
+},
+{
+    "label": "GitHubへPush",
+    "type": "shell",
+    "command": "git add -A; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; git commit -m \"コードを更新\"; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; git pull --rebase origin main; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; git push origin main",
+    "options": {
+        "cwd": "${workspaceFolder}"
+    },
+    "presentation": {
+        "reveal": "always",
+        "focus": false,
+        "echo": true
+    },
+    "problemMatcher": []
 }
     ]
 }

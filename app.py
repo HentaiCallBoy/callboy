@@ -216,11 +216,6 @@ def analyze():
 
 @app.route("/api/stream", methods=["POST"])
 def stream_data():
-
-    # ----------------------------------------------
-    # ① リクエストを受け取る
-    # ----------------------------------------------
-    print("adad"+totalcount,flush=True)
     try:
         data = request.get_json(silent=True) or {}
         text = data.get("text", "")
