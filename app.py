@@ -222,7 +222,7 @@ def stream_data():
         offset = int(data.get("offset", 0))
         radio = data.get("radio", False)
         totalcount = int(data.get("totalcount", 0))
-        print("あｄっふぁ"+totalcount)
+        print(f"adad{totalcount}", flush=True)
         if not text:
             return jsonify({
                 "count": 0,
