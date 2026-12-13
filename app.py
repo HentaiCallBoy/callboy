@@ -609,12 +609,12 @@ def stream_data():
                 "error": str(e)
             }, ensure_ascii=False) + "\n"
 
-    # ----------------------------------------------
-    # ⑱ ストリーミングレスポンス
-    # ----------------------------------------------
-    if totalcount > 100000:
-        print("totalcountが100000を超えています", flush=True)
-        
+        # ----------------------------------------------
+        # ⑱ ストリーミングレスポンス
+        # ----------------------------------------------
+    if totalcount > 20000:
+        print("totalcountが20000を超えています", flush=True)
+
     return Response(
         generate(text),
         content_type="application/x-ndjson; charset=utf-8",
