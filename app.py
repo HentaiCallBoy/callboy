@@ -246,7 +246,6 @@ def stream_data():
     # ----------------------------------------------
     # ② ストリーミング処理
     # ----------------------------------------------
-
     def generate(text):
 
         count = 0
@@ -613,7 +612,9 @@ def stream_data():
     # ----------------------------------------------
     # ⑱ ストリーミングレスポンス
     # ----------------------------------------------
-
+    if totalcount > 100000:
+        print("totalcountが100000を超えています", flush=True)
+        
     return Response(
         generate(text),
         content_type="application/x-ndjson; charset=utf-8",
