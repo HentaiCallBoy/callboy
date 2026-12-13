@@ -22,7 +22,6 @@ def basic_statistics(data):
     views = [item[1] for item in data]
     comments = [item[2] for item in data]
     mylists = [item[3] for item in data]
-
     # 年ごとに動画を分類
     yearlist = {}
 

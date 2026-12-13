@@ -123,7 +123,10 @@ def get_github_url(text):
 # ==================================================
 
 def load_data(text):
-
+    print("OWNER:", GITHUB_OWNER)
+    print("REPO:", GITHUB_REPO)
+    print("BRANCH:", GITHUB_BRANCH)
+    print("TOKEN設定:", bool(GITHUB_TOKEN))
     url = get_github_url(text)
 
     response = requests.get(
