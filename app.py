@@ -236,6 +236,7 @@ def stream_data():
                 "success": False,
                 "error": "offsetが不正です"
             }), 400
+        
 
     except (TypeError, ValueError) as e:
         return jsonify({
@@ -326,64 +327,210 @@ def stream_data():
                 "GitHubに既存データなし",
                 flush=True
             )
-
-            print(
+            savedata = []
+            
+            if totalcount > 20000:
+                print("totalcountが20000を超えています", flush=True)
+                print(
                 "ニコニコAPI取得開始",
                 flush=True
-            )
+                )
+                yield json.dumps({
+                    "count": 0,
+                    "success": True,
+                    "message": "取得準備完了"
+                }, ensure_ascii=False) + "\n"
+                # --------------------------------------
+                # ⑥ 取得する年を決める
+                # --------------------------------------
+                from datetime import datetime
+                start_year = 2007
+                end_year = datetime.now().year
 
-            savedata = []
+                years = range(
+                    start_year,
+                    end_year + 1
+                )
 
-            # 初期進捗
-            yield json.dumps({
-                "count": 0,
-                "success": True,
-                "message": "取得準備完了"
-            }, ensure_ascii=False) + "\n"
+                # --------------------------------------
+                # ⑦ 年ごとに取得する
+                # --------------------------------------
 
-            # --------------------------------------
-            # ⑥ 取得する年を決める
-            # --------------------------------------
+                for year in years:
 
-            from datetime import datetime
+                    print(
+                        "================================",
+                        flush=True
+                    )
 
-            start_year = 2007
-            end_year = datetime.now().year
+                    print(
+                        "投稿年:",
+                        year,
+                        flush=True
+                    )
 
-            years = range(
-                start_year,
-                end_year + 1
-            )
+                    print(
+                        "年別取得開始:",
+                        year,
+                        flush=True
+                    )
 
-            # --------------------------------------
-            # ⑦ 年ごとに取得する
-            # --------------------------------------
+                    year_offset = 0
+                    year_count = 0
 
-            for year in years:
+                    while True:
+
+                        # 1回の取得リクエスト数
+                        request_count = min(
+                            MAX_WORKERS,
+                            (BATCH_SIZE + API_LIMIT - 1)
+                            // API_LIMIT
+                        )
+
+                        print(
+                            "取得年:",
+                            year,
+                            flush=True
+                        )
+
+                        print(
+                            "取得offset:",
+                            year_offset,
+                            flush=True
+                        )
+
+                        print(
+                            "取得リクエスト数:",
+                            request_count,
+                            flush=True
+                        )
+
+                        # ----------------------------------
+                        # ⑧ 指定した年の動画を取得
+                        # ----------------------------------
+
+                        listdataed = get_api_batch(
+                            text,
+                            year_offset,
+                            radio,
+                            request_count,
+                            year
+                        )
+
+                        received = len(listdataed)
+
+                        print(
+                            "今回のAPI取得件数:",
+                            received,
+                            flush=True
+                        )
+
+                        # ----------------------------------
+                        # ⑨ 取得できなければ次の年へ
+                        # ----------------------------------
+
+                        if received == 0:
+
+                            print(
+                                year,
+                                "年の取得完了",
+                                flush=True
+                            )
+
+                            break
+
+                        # ----------------------------------
+                        # ⑩ 取得データを保存用リストに追加
+                        # ----------------------------------
+
+                        savedata.extend(listdataed)
+
+                        year_count += received
+                        year_offset += received
+
+                        changed = True
+
+                        # ----------------------------------
+                        # ⑪ 要求offset以降のデータを追加
+                        # ----------------------------------
+
+                        batch_start = len(savedata) - received
+
+                        if batch_start + received > offset:
+
+                            start_index = max(
+                                0,
+                                offset - batch_start
+                            )
+
+                            result_data.extend(
+                                listdataed[start_index:]
+                            )
+
+                        count = len(result_data)
+
+                        print(
+                            year,
+                            "年の取得件数:",
+                            year_count,
+                            flush=True
+                        )
+
+                        print(
+                            "全年度の累計取得件数:",
+                            len(savedata),
+                            flush=True
+                        )
+
+                        # ----------------------------------
+                        # ⑫ 進捗をJavaScriptに送信
+                        # ----------------------------------
+
+                        yield json.dumps({
+                            "count": count,
+                            "success": True,
+                            "year": year,
+                            "year_count": year_count,
+                            "total_saved": len(savedata)
+                        }, ensure_ascii=False) + "\n"
+
+                        # ----------------------------------
+                        # ⑬ offset上限の確認
+                        # ----------------------------------
+
+                        if year_offset >= 100000:
+
+                            raise Exception(
+                                f"{year}年の取得offsetが"
+                                "100000に達しました。"
+                                "この年は月単位などに"
+                                "さらに分割する必要があります。"
+                            )
+
+                # --------------------------------------
+                # ⑭ 全年度の取得完了
+                # --------------------------------------
 
                 print(
-                    "================================",
+                    "全年度の取得完了",
                     flush=True
                 )
 
                 print(
-                    "投稿年:",
-                    year,
+                    "最終取得件数:",
+                    len(savedata),
                     flush=True
                 )
-
-                print(
-                    "年別取得開始:",
-                    year,
-                    flush=True
-                )
-
-                year_offset = 0
-                year_count = 0
+            else:
+                _offset = 0
+                _count = 0
 
                 while True:
 
-                    # 1回の取得リクエスト数
+                    # 取得上限に達したら終了
+                    if _offset >= totalcount:
+                        break
+
                     request_count = min(
                         MAX_WORKERS,
                         (BATCH_SIZE + API_LIMIT - 1)
@@ -391,33 +538,16 @@ def stream_data():
                     )
 
                     print(
-                        "取得年:",
-                        year,
-                        flush=True
-                    )
-
-                    print(
                         "取得offset:",
-                        year_offset,
+                        _offset,
                         flush=True
                     )
-
-                    print(
-                        "取得リクエスト数:",
-                        request_count,
-                        flush=True
-                    )
-
-                    # ----------------------------------
-                    # ⑧ 指定した年の動画を取得
-                    # ----------------------------------
 
                     listdataed = get_api_batch(
                         text,
-                        year_offset,
+                        _offset,
                         radio,
-                        request_count,
-                        year
+                        request_count
                     )
 
                     received = len(listdataed)
@@ -428,35 +558,16 @@ def stream_data():
                         flush=True
                     )
 
-                    # ----------------------------------
-                    # ⑨ 取得できなければ次の年へ
-                    # ----------------------------------
-
                     if received == 0:
-
-                        print(
-                            year,
-                            "年の取得完了",
-                            flush=True
-                        )
-
                         break
-
-                    # ----------------------------------
-                    # ⑩ 取得データを保存用リストに追加
-                    # ----------------------------------
 
                     savedata.extend(listdataed)
 
-                    year_count += received
-                    year_offset += received
-
+                    _count += received
+                    _offset += received
                     changed = True
 
-                    # ----------------------------------
-                    # ⑪ 要求offset以降のデータを追加
-                    # ----------------------------------
-
+                    # offset以降のデータだけ返却
                     batch_start = len(savedata) - received
 
                     if batch_start + received > offset:
@@ -473,57 +584,34 @@ def stream_data():
                     count = len(result_data)
 
                     print(
-                        year,
-                        "年の取得件数:",
-                        year_count,
-                        flush=True
-                    )
-
-                    print(
-                        "全年度の累計取得件数:",
+                        "累計取得件数:",
                         len(savedata),
                         flush=True
                     )
 
-                    # ----------------------------------
-                    # ⑫ 進捗をJavaScriptに送信
-                    # ----------------------------------
-
+                    # 進捗通知
                     yield json.dumps({
                         "count": count,
                         "success": True,
-                        "year": year,
-                        "year_count": year_count,
                         "total_saved": len(savedata)
                     }, ensure_ascii=False) + "\n"
 
-                    # ----------------------------------
-                    # ⑬ offset上限の確認
-                    # ----------------------------------
-
-                    if year_offset >= 100000:
-
+                    if _offset >= 100000:
                         raise Exception(
-                            f"{year}年の取得offsetが"
-                            "100000に達しました。"
-                            "この年は月単位などに"
-                            "さらに分割する必要があります。"
+                            "取得offsetが100000に達しました"
                         )
 
-            # --------------------------------------
-            # ⑭ 全年度の取得完了
-            # --------------------------------------
+                print(
+                    "全て取得完了",
+                    flush=True
+                )
 
-            print(
-                "全年度の取得完了",
-                flush=True
-            )
+                print(
+                    "最終取得件数:",
+                    len(savedata),
+                    flush=True
+                )
 
-            print(
-                "最終取得件数:",
-                len(savedata),
-                flush=True
-            )
 
             # --------------------------------------
             # ⑮ GitHubへ1回だけ保存
@@ -609,11 +697,9 @@ def stream_data():
                 "error": str(e)
             }, ensure_ascii=False) + "\n"
 
-        # ----------------------------------------------
-        # ⑱ ストリーミングレスポンス
-        # ----------------------------------------------
-    if totalcount > 20000:
-        print("totalcountが20000を超えています", flush=True)
+    # ----------------------------------------------
+    # ⑱ ストリーミングレスポンス
+    # ----------------------------------------------
 
     return Response(
         generate(text),
