@@ -268,6 +268,34 @@ showYearChart(stats["average_views"]);
 showYearCountChart(stats["yearly_count"]);
 showYearlyViewsCountChart(stats["yearly_views_count"], text);
 }
+function showYearChart(averageViews) {
+    const ctx = document.getElementById("yearChart");
+    if (yearChartInstance) {
+        yearChartInstance.destroy();
+    }
+    const years = Object.keys(averageViews);
+    const values = Object.values(averageViews);
+    yearChartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+            labels: years,
+            datasets: [{
+                label: "平均再生数",
+                data: values
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+
+}
+let yearCountChartInstance = null;
 function showYearCountChart(yearlyCount) {
     const ctx = document.getElementById("yearCountChart");
     if (yearCountChartInstance) {
