@@ -10,276 +10,90 @@
     <h1>ニコニコ統計サイト(仮)</h1>
     <h2>投稿者：火星人☆☆</h2>
     <h2>⚠️ニコニコ非公式です！⚠️</h2>
+
     <label>
-        <input
-            type="radio"
-            name="option"
-            value="true">
+        <input type="radio" name="option" value="true">
         このラジオボタン押してもなんもないよ
     </label>
-    <!-- 検索文字 -->
-    <p>下のテキストボックスに検索したいタグを入力すると、ニコニコ動画から該当する動画データを取得し、統計情報を分析します。
+
+    <p>
+        下のテキストボックスに検索したいタグを入力すると、ニコニコ動画から該当する動画データを取得し、統計情報を分析します。
         動画の総数や平均再生数、コメント数などの基本統計に加え、投稿年ごとの平均再生数や投稿数も確認できます。
-        さらに、再生数別に投稿数を分類した積み上げグラフによって、時代ごとの動画の人気傾向や再生数の変化を視覚的に分析できます。</p>
-    <input
-        type="text"
-        id="myText"
-        placeholder="検索する文字を入力">
-    <button id="getButton">
-        データを取得する
-    </button>
-    <!-- 状態表示 -->
+        さらに、再生数別に投稿数を分類した積み上げグラフによって、時代ごとの動画の人気傾向や再生数の変化を視覚的に分析できます。
+    </p>
+
+    <input type="text" id="myText" placeholder="検索する文字を入力">
+    <button id="getButton" type="button">データを取得する</button>
+
     <h2>取得状況</h2>
-<p id="status">待機中</p>
-<p id="totalCount"></p>
-<p id="receivedCount"></p>
+    <p id="status">待機中</p>
+    <p id="totalCount"></p>
+    <p id="receivedCount"></p>
+
     <h2>動画統計</h2>
-<div id="statistics">
-    <p>統計データはまだありません</p>
-</div>
-<div id="chartControls" style="display: none;">
-        <button onclick="changeChartType('views')">平均再生数</button>
-        <button onclick="changeChartType('comments')">平均コメント数</button>
-        <button onclick="changeChartType('mylists')">平均マイリスト数</button>
-</div>
-<h2>年ごとの平均再生数</h2>
-<canvas id="yearChart"></canvas>
-<h2>年ごとの投稿数</h2>
-<canvas id="yearCountChart"></canvas>
-<h2>年ごとの再生数別投稿数</h2>
-<canvas id="yearViewsCountChart"></canvas>
-<h2>取得したデータ</h2>
-<pre id="videoList"></pre>
+    <div id="statistics">
+        <p>統計データはまだありません</p>
+    </div>
+
+    <h2>年ごとの平均再生数</h2>
+    <canvas id="yearChart"></canvas>
+
+    <h2>年ごとの投稿数</h2>
+    <canvas id="yearCountChart"></canvas>
+
+    <h2>年ごとの再生数別投稿数</h2>
+    <canvas id="yearViewsCountChart"></canvas>
+
+    <h2>取得したデータ</h2>
+    <pre id="videoList"></pre>
+
 <script>
+"use strict";
+
 const SERVER_URL = "https://callboy.onrender.com";
-let yearChartInstance = null;
-//2.検索文字列を取得
+
 const textInput = document.getElementById("myText");
 const getButton = document.getElementById("getButton");
-const status = document.getElementById("status");
-
+const statusElement = document.getElementById("status");
 const totalCountElement = document.getElementById("totalCount");
 const receivedCountElement = document.getElementById("receivedCount");
 const videoListElement = document.getElementById("videoList");
+
 let allData = [];
-async function getHTML() {
-    const text = textInput.value.trim();
-    const radioState = false;
-    if (!text) {
-        status.textContent = "検索文字を入力してください";
-        return;
-    }
-    getButton.disabled = true;
-    allData = [];
-    totalCountElement.textContent = "";
-    receivedCountElement.textContent = "";
-    videoListElement.textContent = "";
-    try {
-        status.textContent = "検索件数を取得中...";
-        const countResponse = await fetch(
-            SERVER_URL + "/api/count",
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    text: text,
-                    radio: radioState
-                })
-            }
-        );
-        const countData = await countResponse.json();
-        if (!countResponse.ok) {
-            throw new Error(
-                countData.error || "検索件数の取得に失敗しました"
-            );
-        }
-        const totalcount = countData.totalcount;
-        totalCountElement.textContent =
-            "検索総件数：" + totalcount + "件";
-        status.textContent = "データ取得を開始しています...";
-        const response = await fetch(
-            SERVER_URL + "/api/stream",
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    text: text,
-                    offset: 0,
-                    radio: radioState,
-                    totalcount: totalcount
-                })
-            }
-        );
-        if (!response.ok) {
-            const errorText = await response.text();
-            throw new Error(
-                "ストリーミングエラー: HTTP " +
-                response.status +
-                " " +
-                errorText
-            );
-        }
-        if (!response.body) {
-            throw new Error("ストリーミングを利用できません");
-        }
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-        while (true) {
-            const { value, done } = await reader.read();
-            if (done) {
-                break;
-            }
-            buffer += decoder.decode(
-                value,
-                { stream: true }
-            );
-            const lines = buffer.split("\n");
-            buffer = lines.pop();
-            for (const line of lines) {
-                if (!line.trim()) {
-                    continue;
-                }
-                const result = JSON.parse(line);
-                if ("data" in result) {
-                    allData = result.data;
-                    videoListElement.textContent =
-                        JSON.stringify(allData, null, 2);
-                    console.log("動画データ:", allData);
-                    console.log("取得件数:", allData.length);
-                }
-                else {
-                    if (!result.success) {
-                        throw new Error(
-                            "Python側の取得処理に失敗しました"
-                        );
-                    }
-                    receivedCountElement.textContent =
-                        "現在までの累計取得件数：" +
-                        result.count +
-                        "件";
-                    status.textContent = "データ取得中...";
-                }
-            }
-        }
-        buffer += decoder.decode();
-        if (buffer.trim()) {
-            const result = JSON.parse(buffer);
-            if ("data" in result) {
-                allData = result.data;
-                videoListElement.textContent =
-                    JSON.stringify(allData, null, 2);
-            } else {
-
-                if (!result.success) {
-                    throw new Error(
-                        "Python側の取得処理に失敗しました"
-                    );
-                }
-                receivedCountElement.textContent =
-                    "現在までの累計取得件数：" +
-                    result.count +
-                    "件";
-            }
-        }
-        await getStatistics(text);
-        status.textContent = "取得完了！";
-        console.log("最終取得件数:", allData.length);
-    } catch (error) {
-        status.textContent = "エラー：" + error.message;
-        console.error(error);
-    } finally {
-        getButton.disabled = false;
-    }
-}
-async function getStatistics(text) {
-    status.textContent = "統計情報を取得中...";
-    const response = await fetch(
-        SERVER_URL + "/api/analyze",
-        {
-            method: "POST",
-
-            headers: {
-                "Content-Type": "application/json"
-            },
-
-            body: JSON.stringify({
-                text: text
-            })
-        }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok) {
-        throw new Error(
-            result.error || "統計情報の取得に失敗しました"
-        );
-    }
-
-    if (result.status !== "success") {
-        throw new Error(
-            result.error || "統計計算に失敗しました"
-        );
-    }
-
-    // Pythonから受け取った統計情報
-    const stats = result.statistics;
-
-    // HTMLに表示
-    showStatistics(stats, text);
-
-    console.log("統計情報:", stats);
-}
-function showStatistics(stats, text) {
-    const statisticsElement =
-        document.getElementById("statistics");
-    statisticsElement.innerHTML = `
-        <p>動画総数：
-            ${Number(stats["動画総数"]).toLocaleString()} 件
-        </p>
-        <p>平均再生数：
-            ${Number(stats["平均再生数"]).toLocaleString("ja-JP", {
-                maximumFractionDigits: 1
-            })} 回
-        </p>
-        <p>再生数の中央値：
-            ${Number(stats["再生数の中央値"]).toLocaleString()} 回
-        </p>
-        <p>最大再生数：
-            ${Number(stats["最大再生数"]).toLocaleString()} 回
-        </p>
-        <p>平均コメント数：
-            ${Number(stats["平均コメント数"]).toLocaleString("ja-JP", {
-                maximumFractionDigits: 1
-            })} 件
-        </p>
-        <p>平均マイリスト数：
-            ${Number(stats["平均マイリスト数"]).toLocaleString("ja-JP", {
-                maximumFractionDigits: 1
-            })} 件
-        </p>
-    `;
-showYearChart(stats["average_views"]);
-showYearCountChart(stats["yearly_count"]);
-showYearlyViewsCountChart(stats["yearly_views_count"], text);
-}
+let yearChartInstance = null;
 let yearCountChartInstance = null;
-function showYearChart(averageViews) {
-    const ctx = document.getElementById("yearChart");
+let yearViewsCountChartInstance = null;
+
+// Chart.js が読み込まれているか確認する。
+function checkChartJs() {
+    if (typeof window.Chart === "undefined") {
+        throw new Error("Chart.jsを読み込めませんでした。ページを再読み込みしてください。");
+    }
+}
+
+// 年ごとの平均再生数グラフ。
+// window.showYearChart として登録し、グローバルから確実に呼び出せるようにする。
+window.showYearChart = function (averageViews) {
+    checkChartJs();
+
+    const canvas = document.getElementById("yearChart");
+    if (!canvas) {
+        throw new Error("yearChart の canvas が見つかりません。");
+    }
 
     if (yearChartInstance) {
         yearChartInstance.destroy();
+        yearChartInstance = null;
     }
 
-    const years = Object.keys(averageViews);
-    const values = Object.values(averageViews);
+    const chartData = averageViews && typeof averageViews === "object"
+        ? averageViews
+        : {};
 
-    yearChartInstance = new Chart(ctx, {
+    const years = Object.keys(chartData).sort((a, b) => Number(a) - Number(b));
+    const values = years.map(year => chartData[year]);
+
+    yearChartInstance = new window.Chart(canvas, {
         type: "line",
         data: {
             labels: years,
@@ -297,15 +111,30 @@ function showYearChart(averageViews) {
             }
         }
     });
-}
-function showYearCountChart(yearlyCount) {
-    const ctx = document.getElementById("yearCountChart");
+};
+
+// 年ごとの投稿数グラフ。
+window.showYearCountChart = function (yearlyCount) {
+    checkChartJs();
+
+    const canvas = document.getElementById("yearCountChart");
+    if (!canvas) {
+        throw new Error("yearCountChart の canvas が見つかりません。");
+    }
+
     if (yearCountChartInstance) {
         yearCountChartInstance.destroy();
+        yearCountChartInstance = null;
     }
-    const years = Object.keys(yearlyCount);
-    const counts = Object.values(yearlyCount);
-    yearCountChartInstance = new Chart(ctx, {
+
+    const chartData = yearlyCount && typeof yearlyCount === "object"
+        ? yearlyCount
+        : {};
+
+    const years = Object.keys(chartData).sort((a, b) => Number(a) - Number(b));
+    const counts = years.map(year => chartData[year]);
+
+    yearCountChartInstance = new window.Chart(canvas, {
         type: "bar",
         data: {
             labels: years,
@@ -326,17 +155,28 @@ function showYearCountChart(yearlyCount) {
             }
         }
     });
-}
-let yearViewsCountChartInstance = null;
-function showYearlyViewsCountChart(yearlyViewsCount, text) {
-    const ctx = document.getElementById("yearViewsCountChart");
+};
+
+// 年ごとの再生数別投稿数の積み上げグラフ。
+window.showYearlyViewsCountChart = function (yearlyViewsCount, text) {
+    checkChartJs();
+
+    const canvas = document.getElementById("yearViewsCountChart");
+    if (!canvas) {
+        throw new Error("yearViewsCountChart の canvas が見つかりません。");
+    }
+
     if (yearViewsCountChartInstance) {
         yearViewsCountChartInstance.destroy();
+        yearViewsCountChartInstance = null;
     }
+
     if (!yearlyViewsCount || Object.keys(yearlyViewsCount).length === 0) {
         return;
     }
-    const years = Object.keys(yearlyViewsCount);
+
+    const years = Object.keys(yearlyViewsCount).sort((a, b) => Number(a) - Number(b));
+
     const ranges = [
         "0～999回",
         "1,000～9,999回",
@@ -344,13 +184,16 @@ function showYearlyViewsCountChart(yearlyViewsCount, text) {
         "100,000～999,999回",
         "1,000,000回以上"
     ];
+
     const datasets = ranges.map(range => ({
         label: range,
-        data: years.map(year =>
-            yearlyViewsCount[year][range] || 0
-        )
+        data: years.map(year => {
+            const yearData = yearlyViewsCount[year] || {};
+            return yearData[range] || 0;
+        })
     }));
-    yearViewsCountChartInstance = new Chart(ctx, {
+
+    yearViewsCountChartInstance = new window.Chart(canvas, {
         type: "bar",
         data: {
             labels: years,
@@ -390,9 +233,202 @@ function showYearlyViewsCountChart(yearlyViewsCount, text) {
             }
         }
     });
-}
-getButton.addEventListener("click", getHTML);
-</script>
+};
 
+// 統計情報を画面に表示する。
+function showStatistics(stats, text) {
+    const statisticsElement = document.getElementById("statistics");
+
+    statisticsElement.innerHTML = `
+        <p>動画総数：${Number(stats["動画総数"] ?? 0).toLocaleString("ja-JP")} 件</p>
+        <p>平均再生数：${Number(stats["平均再生数"] ?? 0).toLocaleString("ja-JP", { maximumFractionDigits: 1 })} 回</p>
+        <p>再生数の中央値：${Number(stats["再生数の中央値"] ?? 0).toLocaleString("ja-JP")} 回</p>
+        <p>最大再生数：${Number(stats["最大再生数"] ?? 0).toLocaleString("ja-JP")} 回</p>
+        <p>平均コメント数：${Number(stats["平均コメント数"] ?? 0).toLocaleString("ja-JP", { maximumFractionDigits: 1 })} 件</p>
+        <p>平均マイリスト数：${Number(stats["平均マイリスト数"] ?? 0).toLocaleString("ja-JP", { maximumFractionDigits: 1 })} 件</p>
+    `;
+
+    // window に登録した関数を呼び出す。
+    window.showYearChart(stats["average_views"]);
+    window.showYearCountChart(stats["yearly_count"]);
+    window.showYearlyViewsCountChart(stats["yearly_views_count"], text);
+}
+
+// Python側の分析APIから統計情報を取得する。
+async function getStatistics(text) {
+    statusElement.textContent = "統計情報を取得中...";
+
+    const response = await fetch(SERVER_URL + "/api/analyze", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ text: text })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+        throw new Error(result.error || "統計情報の取得に失敗しました。");
+    }
+
+    if (result.status !== "success") {
+        throw new Error(result.error || "統計計算に失敗しました。");
+    }
+
+    const stats = result.statistics;
+
+    if (!stats || typeof stats !== "object") {
+        throw new Error("統計情報の形式が正しくありません。");
+    }
+
+    showStatistics(stats, text);
+    console.log("統計情報:", stats);
+}
+
+// NDJSON形式のストリーミングデータを1行ずつ処理する。
+function processStreamLine(line) {
+    if (!line.trim()) {
+        return;
+    }
+
+    const result = JSON.parse(line);
+
+    if (Object.prototype.hasOwnProperty.call(result, "data")) {
+        allData = result.data;
+        videoListElement.textContent = JSON.stringify(allData, null, 2);
+
+        console.log("動画データ:", allData);
+        console.log("取得件数:", allData.length);
+        return;
+    }
+
+    if (result.success === false) {
+        throw new Error(result.error || "Python側の取得処理に失敗しました。");
+    }
+
+    if (result.count !== undefined) {
+        receivedCountElement.textContent =
+            "現在までの累計取得件数：" + result.count + "件";
+    }
+
+    statusElement.textContent = "データ取得中...";
+}
+
+// 動画データを取得する。
+async function getHTML() {
+    const text = textInput.value.trim();
+    const radioState = false;
+
+    if (!text) {
+        statusElement.textContent = "検索文字を入力してください";
+        return;
+    }
+
+    getButton.disabled = true;
+    allData = [];
+
+    totalCountElement.textContent = "";
+    receivedCountElement.textContent = "";
+    videoListElement.textContent = "";
+
+    try {
+        statusElement.textContent = "検索件数を取得中...";
+
+        const countResponse = await fetch(SERVER_URL + "/api/count", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                text: text,
+                radio: radioState
+            })
+        });
+
+        const countData = await countResponse.json();
+
+        if (!countResponse.ok) {
+            throw new Error(countData.error || "検索件数の取得に失敗しました。");
+        }
+
+        const totalcount = countData.totalcount;
+
+        totalCountElement.textContent = "検索総件数：" + totalcount + "件";
+        statusElement.textContent = "データ取得を開始しています...";
+
+        const response = await fetch(SERVER_URL + "/api/stream", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                text: text,
+                offset: 0,
+                radio: radioState,
+                totalcount: totalcount
+            })
+        });
+
+        if (!response.ok) {
+            const errorText = await response.text();
+
+            throw new Error(
+                "ストリーミングエラー: HTTP " + response.status + " " + errorText
+            );
+        }
+
+        if (!response.body) {
+            throw new Error("ストリーミングを利用できません。");
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (true) {
+            const { value, done } = await reader.read();
+
+            if (done) {
+                break;
+            }
+
+            buffer += decoder.decode(value, { stream: true });
+
+            const lines = buffer.split("\n");
+            buffer = lines.pop();
+
+            for (const line of lines) {
+                processStreamLine(line);
+            }
+        }
+
+        buffer += decoder.decode();
+
+        if (buffer.trim()) {
+            processStreamLine(buffer);
+        }
+
+        await getStatistics(text);
+
+        statusElement.textContent = "取得完了！";
+
+        console.log("最終取得件数:", allData.length);
+
+    } catch (error) {
+        statusElement.textContent = "エラー：" + error.message;
+        console.error(error);
+
+    } finally {
+        getButton.disabled = false;
+    }
+}
+
+getButton.addEventListener("click", getHTML);
+
+// 関数が window に登録されていることを確認する。
+console.log("showYearChart:", typeof window.showYearChart);
+
+</script>
 </body>
 </html>
