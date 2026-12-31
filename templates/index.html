@@ -37,6 +37,11 @@
 <div id="statistics">
     <p>統計データはまだありません</p>
 </div>
+<div id="chartControls" style="display: none;">
+        <button onclick="changeChartType('views')">平均再生数</button>
+        <button onclick="changeChartType('comments')">平均コメント数</button>
+        <button onclick="changeChartType('mylists')">平均マイリスト数</button>
+</div>
 <h2>年ごとの平均再生数</h2>
 <canvas id="yearChart"></canvas>
 <h2>年ごとの投稿数</h2>
