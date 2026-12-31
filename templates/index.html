@@ -296,6 +296,35 @@ function showYearChart(averageViews) {
 
 }
 let yearCountChartInstance = null;
+function showYearChart(averageViews) {
+    const ctx = document.getElementById("yearChart");
+
+    if (yearChartInstance) {
+        yearChartInstance.destroy();
+    }
+
+    const years = Object.keys(averageViews);
+    const values = Object.values(averageViews);
+
+    yearChartInstance = new Chart(ctx, {
+        type: "line",
+        data: {
+            labels: years,
+            datasets: [{
+                label: "平均再生数",
+                data: values
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
 function showYearCountChart(yearlyCount) {
     const ctx = document.getElementById("yearCountChart");
     if (yearCountChartInstance) {
